@@ -10,6 +10,7 @@
         Width="1200" Height="720"
         MinWidth="800" MinHeight="500"
         ResizeMode="CanResizeWithGrip"
+        AllowDrop="True"
         d:DataContext="{d:DesignInstance vm:MainViewModel}">
     <Window.Resources>
         <local:LanguageBrushConverter x:Key="LanguageBrushConverter"/>
@@ -18,6 +19,7 @@
         <SolidColorBrush x:Key="CardBackground" Color="#18000000"/>
         <SolidColorBrush x:Key="SidebarBackground" Color="#F6F6F6"/>
         <SolidColorBrush x:Key="DividerBrush" Color="#E5E5E5"/>
+        <SolidColorBrush x:Key="DropHighlightBrush" Color="#400078D7"/>
         <Style x:Key="CardBorder" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource CardBackground}"/>
             <Setter Property="CornerRadius" Value="8"/>
@@ -43,36 +45,37 @@
     <Grid RowDefinitions="Auto,*,Auto">
         <Border Grid.Row="0" Padding="16,10" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1"
                 Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+            <Grid ColumnDefinitions="Auto,*">
                 <TextBlock Text="&#xE946;" FontFamily="{StaticResource SymbolThemeFontFamily}"
                            FontSize="18" VerticalAlignment="Center"
                            Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" Margin="0,0,10,0"/>
                 <TextBlock Text="FluentRepoInfo" Style="{StaticResource SubtitleTextBlockStyle}"
                            VerticalAlignment="Center" Grid.Column="1"/>
-                <TextBox x:Name="ScanPathBox" Width="320" Margin="8,0"
-                         VerticalAlignment="Center" Grid.Column="2"
-                         Text="{Binding ScanPath, UpdateSourceTrigger=PropertyChanged}"
-                         ToolTip="Path to scan for Git repositories"/>
-                <StackPanel Orientation="Horizontal" Grid.Column="3" Margin="8,0,0,0">
-                    <Button Content="Browse" Command="{Binding BrowseCommand}" Margin="0,0,6,0" Height="32" Padding="12,0"
-                            VerticalAlignment="Center"/>
-                    <Button Content="Scan" Style="{DynamicResource AccentButtonStyle}"
-                            Command="{Binding ScanCommand}" Height="32" Padding="16,0"/>
-                </StackPanel>
             </Grid>
         </Border>
 
         <Grid Grid.Row="1" ColumnDefinitions="260,*">
-            <Border Grid.Column="0" Background="{DynamicResource SidebarBackground}"
-                    BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,1,0">
-                <Grid RowDefinitions="Auto,*">
-                    <TextBlock Text="Repositories" Style="{StaticResource BodyStrongTextBlockStyle}"
-                               Margin="14,10" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
+            <Border x:Name="Sidebar" Grid.Column="0" Background="{DynamicResource SidebarBackground}"
+                    BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,1,0"
+                    AllowDrop="True">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <StackPanel Grid.Row="0" Margin="10,8" Orientation="Horizontal">
+                        <TextBlock Text="Repositories" Style="{StaticResource BodyStrongTextBlockStyle}"
+                                   Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                                   VerticalAlignment="Center"/>
+                        <Border CornerRadius="12" Background="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"
+                                Margin="8,0,0,0" Padding="6,2" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Repositories.Count}" Foreground="White"
+                                       Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center"/>
+                        </Border>
+                    </StackPanel>
+
                     <ListBox x:Name="RepoList" Grid.Row="1"
                              ItemsSource="{Binding Repositories}"
                              SelectedItem="{Binding SelectedRepository}"
                              BorderThickness="0" Background="Transparent"
                              Margin="0" Padding="0"
+                             AllowDrop="True"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
@@ -82,7 +85,7 @@
                         </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Grid Margin="10,6" ColumnDefinitions="Auto,*">
+                                <Grid Margin="10,6" ColumnDefinitions="Auto,*,Auto">
                                     <Ellipse Width="8" Height="8" Margin="0,0,8,0"
                                              Fill="{Binding PrimaryLanguage, Converter={StaticResource LanguageBrushConverter}}"
                                              VerticalAlignment="Center"/>
@@ -90,12 +93,37 @@
                                         <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrongTextBlockStyle}"/>
                                         <TextBlock Text="{Binding Path}" Style="{StaticResource CaptionTextBlockStyle}"
                                                    Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
-                                                   TextTrimming="CharacterEllipsis" MaxWidth="210"/>
+                                                   TextTrimming="CharacterEllipsis" MaxWidth="180"/>
                                     </StackPanel>
                                 </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
+
+                    <Grid x:Name="DropZone" Grid.Row="1" Visibility="Collapsed">
+                        <Border Background="{DynamicResource DropHighlightBrush}" CornerRadius="8" Margin="8"/>
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6" Margin="16">
+                            <TextBlock Text="&#xE7C3;" FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                       FontSize="28" HorizontalAlignment="Center" Margin="0,0,0,4"
+                                       Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"/>
+                            <TextBlock Text="Drop repository folder here"
+                                       Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"
+                                       HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Grid.Row="2" Margin="8" Orientation="Horizontal">
+                        <Button Content="&#xE8E5;" FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                ToolTip="Add repository" Command="{Binding AddRepoCommand}"
+                                Height="28" Width="28" Margin="0,0,4,0" Padding="0"/>
+                        <Button Content="&#xE74D;" FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                ToolTip="Remove selected" Command="{Binding RemoveRepoCommand}"
+                                Height="28" Width="28" Margin="0,0,4,0" Padding="0"/>
+                        <Button Content="&#xE72C;" FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                ToolTip="Refresh" Command="{Binding RefreshCommand}"
+                                Height="28" Width="28" Padding="0"/>
+                    </StackPanel>
                 </Grid>
             </Border>
 
@@ -112,6 +140,10 @@
                                        Style="{StaticResource SubtitleTextBlockStyle}"
                                        Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
                                        HorizontalAlignment="Center"/>
+                            <TextBlock Text="Drag a folder here or click Add"
+                                       Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                                       HorizontalAlignment="Center" Margin="0,6,0,0"/>
                         </StackPanel>
                     </Grid>
 
@@ -215,8 +247,8 @@
                                             <DataTemplate>
                                                 <Grid Margin="0,0,0,3" ColumnDefinitions="18,*,72,72,72">
                                                     <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2"
-                                                                Fill="{Binding Brush}" Margin="0,0,0,0"
-                                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                               Fill="{Binding Brush}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                     <TextBlock Text="{Binding Name}" Grid.Column="1"
                                                                Style="{StaticResource BodyTextBlockStyle}"
                                                                VerticalAlignment="Center"/>

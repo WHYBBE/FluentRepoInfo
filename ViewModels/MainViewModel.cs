@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using FluentRepoInfo.Models;
@@ -10,6 +11,7 @@ namespace FluentRepoInfo.ViewModels;
 public sealed class MainViewModel : INotifyPropertyChanged
 {
     private readonly GitInfoService _service;
+    private readonly RepoStore _store;
 
     private ObservableCollection<RepositoryItem> _repositories = [];
     private RepositoryItem? _selectedRepository;
@@ -21,14 +23,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private List<AuthorDisplayItem> _authors = [];
     private List<ChurnDisplayItem> _churns = [];
     private List<TokeiLanguageDisplayItem> _tokeiLanguages = [];
-    private string _scanPath = @"E:\02-DIY\FluentRepoInfo\sample";
 
     public MainViewModel()
     {
         _service = new GitInfoService();
-        ScanCommand = new RelayCommand(async () => await ScanAsync());
-        RefreshCommand = new RelayCommand(async () => await RefreshSelectedAsync(), () => SelectedRepository is not null);
-        BrowseCommand = new RelayCommand(() => BrowseFolder());
+        _store = new RepoStore();
+        AddRepoCommand = new RelayCommand(() => AddRepoByDialog());
+        RemoveRepoCommand = new RelayCommand(() => RemoveSelectedRepo(), () => SelectedRepository is not null);
+        RefreshCommand = new RelayCommand(() => { if (SelectedRepository is not null) LoadRepoInfoSafe(SelectedRepository); }, () => SelectedRepository is not null);
+        LoadSavedRepos();
     }
 
     public ObservableCollection<RepositoryItem> Repositories
@@ -43,9 +46,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         set
         {
             if (SetField(ref _selectedRepository, value) && value is not null)
-            {
                 LoadRepoInfoSafe(value);
-            }
         }
     }
 
@@ -97,15 +98,94 @@ public sealed class MainViewModel : INotifyPropertyChanged
         set => SetField(ref _tokeiLanguages, value);
     }
 
-    public string ScanPath
+    public ICommand AddRepoCommand { get; }
+    public ICommand RemoveRepoCommand { get; }
+    public ICommand RefreshCommand { get; }
+
+    private void LoadSavedRepos()
     {
-        get => _scanPath;
-        set => SetField(ref _scanPath, value);
+        var paths = _store.Load();
+        foreach (var path in paths)
+        {
+            if (Directory.Exists(path) && Directory.Exists(Path.Combine(path, ".git")))
+            {
+                var name = Path.GetFileName(path);
+                Repositories.Add(new RepositoryItem { Name = name, Path = path });
+            }
+        }
+        if (Repositories.Count > 0)
+            StatusText = $"{Repositories.Count} repositories loaded";
     }
 
-    public ICommand ScanCommand { get; }
-    public ICommand RefreshCommand { get; }
-    public ICommand BrowseCommand { get; }
+    private void SaveRepos()
+    {
+        _store.Save(Repositories.Select(r => r.Path));
+    }
+
+    public void AddRepoByPath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return;
+
+        var repoPath = path;
+        if (!Directory.Exists(Path.Combine(repoPath, ".git")))
+        {
+            var subGitDirs = Directory.GetDirectories(repoPath, ".git", SearchOption.TopDirectoryOnly);
+            if (subGitDirs.Length > 0)
+            {
+                foreach (var _ in subGitDirs)
+                {
+                    var sp = Path.GetDirectoryName(_)!;
+                    AddSingleRepo(sp);
+                }
+                return;
+            }
+            StatusText = "Not a git repository";
+            return;
+        }
+
+        AddSingleRepo(repoPath);
+    }
+
+    private void AddSingleRepo(string repoPath)
+    {
+        if (Repositories.Any(r => string.Equals(r.Path, repoPath, StringComparison.OrdinalIgnoreCase)))
+        {
+            StatusText = "Repository already added";
+            return;
+        }
+
+        var name = Path.GetFileName(repoPath);
+        var item = new RepositoryItem { Name = name, Path = repoPath };
+        Repositories.Add(item);
+        SaveRepos();
+        StatusText = $"Added {name}";
+    }
+
+    private void AddRepoByDialog()
+    {
+        using var dialog = new System.Windows.Forms.FolderBrowserDialog
+        {
+            Description = "Select a Git repository folder",
+            UseDescriptionForTitle = true
+        };
+
+        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+        {
+            AddRepoByPath(dialog.SelectedPath);
+        }
+    }
+
+    private void RemoveSelectedRepo()
+    {
+        if (SelectedRepository is null) return;
+        var name = SelectedRepository.Name;
+        Repositories.Remove(SelectedRepository);
+        SelectedRepository = null;
+        OnefetchData = null;
+        TokeiData = null;
+        SaveRepos();
+        StatusText = $"Removed {name}";
+    }
 
     private async void LoadRepoInfoSafe(RepositoryItem repo)
     {
@@ -128,6 +208,26 @@ public sealed class MainViewModel : INotifyPropertyChanged
             OnefetchData = onefetchResult;
             TokeiData = tokeiResult;
 
+            if (onefetchResult?.InfoFields is not null)
+            {
+                var lang = onefetchResult.InfoFields
+                    .OfType<OnefetchLanguagesInfo>()
+                    .FirstOrDefault()?
+                    .LanguagesWithPercentage?
+                    .FirstOrDefault()?
+                    .Language;
+
+                if (lang is not null)
+                {
+                    var idx = Repositories.IndexOf(repo);
+                    if (idx >= 0)
+                    {
+                        Repositories[idx] = repo with { PrimaryLanguage = lang };
+                        SaveRepos();
+                    }
+                }
+            }
+
             StatusText = $"Loaded {repo.Name}";
         }
         catch (Exception ex)
@@ -141,59 +241,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
-    private async Task ScanAsync()
-    {
-        if (string.IsNullOrWhiteSpace(ScanPath)) return;
-
-        IsLoading = true;
-        StatusText = "Scanning...";
-
-        try
-        {
-            var repos = await _service.ScanForRepositoriesAsync(ScanPath);
-            Repositories = new ObservableCollection<RepositoryItem>(repos);
-            StatusText = $"Found {repos.Count} repositories";
-        }
-        catch (Exception ex)
-        {
-            App.Log($"ScanAsync: {ex}");
-            StatusText = $"Error: {ex.Message}";
-        }
-        finally
-        {
-            IsLoading = false;
-        }
-    }
-
-    private async Task RefreshSelectedAsync()
-    {
-        if (SelectedRepository is not null)
-            LoadRepoInfoSafe(SelectedRepository);
-    }
-
-    private void BrowseFolder()
-    {
-        using var dialog = new System.Windows.Forms.FolderBrowserDialog
-        {
-            Description = "Select a folder to scan for Git repositories",
-            UseDescriptionForTitle = true
-        };
-
-        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
-        {
-            ScanPath = dialog.SelectedPath;
-            _ = ScanAsync();
-        }
-    }
-
     private void ParseOnefetchData(OnefetchResult? data)
     {
         if (data?.InfoFields is null)
         {
-            Languages = [];
-            Authors = [];
-            Churns = [];
-            return;
+            Languages = []; Authors = []; Churns = []; return;
         }
 
         var langs = new List<LanguageDisplayItem>();
@@ -202,106 +254,52 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         foreach (var field in data.InfoFields)
         {
-            try
-            {
-                if (field is OnefetchLanguagesInfo li && li.LanguagesWithPercentage is not null)
-                {
-                    langs = li.LanguagesWithPercentage.Select(l => new LanguageDisplayItem(
-                        l.Language ?? "Unknown",
-                        l.Percentage
-                    )).ToList();
-                }
-                else if (field is OnefetchAuthorsInfo ai && ai.Authors is not null)
-                {
-                    auths = ai.Authors.Select(a => new AuthorDisplayItem(
-                        a.Name ?? "Unknown",
-                        a.NbrOfCommits,
-                        a.Contribution
-                    )).ToList();
-                }
-                else if (field is OnefetchChurnInfo ci && ci.FileChurns is not null)
-                {
-                    churns = ci.FileChurns.Select(c => new ChurnDisplayItem(
-                        c.FilePath ?? "Unknown",
-                        c.NbrOfCommits
-                    )).ToList();
-                }
-            }
-            catch (Exception ex)
-            {
-                App.Log($"ParseOnefetchData field: {ex}");
-            }
+            if (field is OnefetchLanguagesInfo li && li.LanguagesWithPercentage is not null)
+                langs = li.LanguagesWithPercentage.Select(l => new LanguageDisplayItem(l.Language ?? "Unknown", l.Percentage)).ToList();
+            else if (field is OnefetchAuthorsInfo ai && ai.Authors is not null)
+                auths = ai.Authors.Select(a => new AuthorDisplayItem(a.Name ?? "Unknown", a.NbrOfCommits, a.Contribution)).ToList();
+            else if (field is OnefetchChurnInfo ci && ci.FileChurns is not null)
+                churns = ci.FileChurns.Select(c => new ChurnDisplayItem(c.FilePath ?? "Unknown", c.NbrOfCommits)).ToList();
         }
 
-        Languages = langs;
-        Authors = auths;
-        Churns = churns;
+        Languages = langs; Authors = auths; Churns = churns;
     }
 
     private void ParseTokeiData(TokeiResult? data)
     {
-        if (data is null)
-        {
-            TokeiLanguages = [];
-            return;
-        }
+        if (data is null) { TokeiLanguages = []; return; }
 
         try
         {
-            var langs = data.Languages
+            TokeiLanguages = data.Languages
                 .Where(l => l.Stats.Code > 0 || l.Stats.Comments > 0 || l.Stats.Blanks > 0)
                 .Select(l => new TokeiLanguageDisplayItem(l.Name, l.Stats.Code, l.Stats.Comments, l.Stats.Blanks))
                 .OrderByDescending(l => l.Code)
                 .ToList();
-
-            TokeiLanguages = langs;
         }
-        catch (Exception ex)
-        {
-            App.Log($"ParseTokeiData: {ex}");
-            TokeiLanguages = [];
-        }
+        catch { TokeiLanguages = []; }
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
-
-    private void OnPropertyChanged([CallerMemberName] string? name = null)
-        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
-
+    private void OnPropertyChanged([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     private bool SetField<T>(ref T field, T value, [CallerMemberName] string? name = null)
     {
         if (EqualityComparer<T>.Default.Equals(field, value)) return false;
-        field = value;
-        OnPropertyChanged(name);
-        return true;
+        field = value; OnPropertyChanged(name); return true;
     }
 }
 
 public record LanguageDisplayItem(string Name, double Percentage);
-
 public record AuthorDisplayItem(string Name, int Commits, int Contribution);
-
 public record ChurnDisplayItem(string FilePath, int Commits);
-
 public record TokeiLanguageDisplayItem(string Name, long Code, long Comments, long Blanks);
 
 public sealed class RelayCommand : ICommand
 {
     private readonly Action _execute;
     private readonly Func<bool>? _canExecute;
-
-    public RelayCommand(Action execute, Func<bool>? canExecute = null)
-    {
-        _execute = execute;
-        _canExecute = canExecute;
-    }
-
+    public RelayCommand(Action execute, Func<bool>? canExecute = null) { _execute = execute; _canExecute = canExecute; }
     public bool CanExecute(object? parameter) => _canExecute?.Invoke() ?? true;
     public void Execute(object? parameter) => _execute();
-
-    public event EventHandler? CanExecuteChanged
-    {
-        add => CommandManager.RequerySuggested += value;
-        remove => CommandManager.RequerySuggested -= value;
-    }
+    public event EventHandler? CanExecuteChanged { add => CommandManager.RequerySuggested += value; remove => CommandManager.RequerySuggested -= value; }
 }

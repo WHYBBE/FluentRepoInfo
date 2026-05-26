@@ -1,6 +1,6 @@
-﻿using System.Windows;
+﻿using System.IO;
+using System.Windows;
 using FluentRepoInfo.Helpers;
-using FluentRepoInfo.Models;
 using FluentRepoInfo.ViewModels;
 
 namespace FluentRepoInfo;
@@ -15,6 +15,50 @@ public partial class MainWindow : Window
         DataContext = _vm;
         _vm.PropertyChanged += ViewModel_PropertyChanged;
         InitializeComponent();
+    }
+
+    protected override void OnDragEnter(System.Windows.DragEventArgs e)
+    {
+        base.OnDragEnter(e);
+        if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
+        {
+            e.Effects = System.Windows.DragDropEffects.Copy;
+            e.Handled = true;
+            DropZone.Visibility = Visibility.Visible;
+        }
+    }
+
+    protected override void OnDragOver(System.Windows.DragEventArgs e)
+    {
+        base.OnDragOver(e);
+        if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
+        {
+            e.Effects = System.Windows.DragDropEffects.Copy;
+            e.Handled = true;
+        }
+    }
+
+    protected override void OnDragLeave(System.Windows.DragEventArgs e)
+    {
+        base.OnDragLeave(e);
+        DropZone.Visibility = Visibility.Collapsed;
+    }
+
+    protected override void OnDrop(System.Windows.DragEventArgs e)
+    {
+        base.OnDrop(e);
+        DropZone.Visibility = Visibility.Collapsed;
+
+        if (!e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop)) return;
+
+        var paths = (string[]?)e.Data.GetData(System.Windows.DataFormats.FileDrop);
+        if (paths is null) return;
+
+        foreach (var path in paths)
+        {
+            if (Directory.Exists(path))
+                _vm.AddRepoByPath(path);
+        }
     }
 
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -49,56 +93,45 @@ public partial class MainWindow : Window
         DetailPanel.Visibility = Visibility.Visible;
         EmptyState.Visibility = Visibility.Collapsed;
 
-        string? repoName = null;
-        string? description = null;
-        string? headCommit = null;
+        string? repoName = null, description = null, headCommit = null, version = null, created = null;
+        string? dependencies = null, lastChange = null, repoUrl = null, repoSize = null, license = null;
         var refs = new List<string>();
         int pendingAdded = 0, pendingDeleted = 0, pendingModified = 0;
-        string? version = null;
-        string? created = null;
-        string? dependencies = null;
-        string? lastChange = null;
-        int totalContributors = 0;
-        string? repoUrl = null;
-        int numberOfCommits = 0;
-        long linesOfCode = 0;
-        string? repoSize = null;
-        long fileCount = 0;
-        string? license = null;
-        int branches = 0, tags = 0;
+        int totalContributors = 0, numberOfCommits = 0, branches = 0, tags = 0;
+        long linesOfCode = 0, fileCount = 0;
 
         foreach (var field in data.InfoFields)
         {
             if (field is null) continue;
             switch (field)
             {
-                case OnefetchProjectInfo pi:
+                case Models.OnefetchProjectInfo pi:
                     repoName = pi.RepoName; branches = pi.NumberOfBranches; tags = pi.NumberOfTags; break;
-                case OnefetchDescriptionInfo di:
+                case Models.OnefetchDescriptionInfo di:
                     description = di.Description; break;
-                case OnefetchHeadInfo hi:
+                case Models.OnefetchHeadInfo hi:
                     headCommit = hi.HeadRefs?.ShortCommitId; refs = hi.HeadRefs?.Refs ?? []; break;
-                case OnefetchPendingInfo pe:
+                case Models.OnefetchPendingInfo pe:
                     pendingAdded = pe.Added; pendingDeleted = pe.Deleted; pendingModified = pe.Modified; break;
-                case OnefetchVersionInfo vi:
+                case Models.OnefetchVersionInfo vi:
                     version = vi.Version; break;
-                case OnefetchCreatedInfo ci:
+                case Models.OnefetchCreatedInfo ci:
                     created = ci.CreationDate; break;
-                case OnefetchDependenciesInfo dep:
+                case Models.OnefetchDependenciesInfo dep:
                     dependencies = dep.Dependencies; break;
-                case OnefetchLastChangeInfo lc:
+                case Models.OnefetchLastChangeInfo lc:
                     lastChange = lc.LastChange; break;
-                case OnefetchContributorsInfo co:
+                case Models.OnefetchContributorsInfo co:
                     totalContributors = co.TotalNumberOfAuthors; break;
-                case OnefetchUrlInfo ui:
+                case Models.OnefetchUrlInfo ui:
                     repoUrl = ui.RepoUrl; break;
-                case OnefetchCommitsInfo cm:
+                case Models.OnefetchCommitsInfo cm:
                     numberOfCommits = cm.NumberOfCommits; break;
-                case OnefetchLocInfo loc:
+                case Models.OnefetchLocInfo loc:
                     linesOfCode = loc.LinesOfCode; break;
-                case OnefetchSizeInfo si:
+                case Models.OnefetchSizeInfo si:
                     repoSize = si.RepoSize; fileCount = si.FileCount; break;
-                case OnefetchLicenseInfo lic:
+                case Models.OnefetchLicenseInfo lic:
                     license = lic.License; break;
             }
         }
