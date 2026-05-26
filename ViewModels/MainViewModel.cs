@@ -18,7 +18,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private ObservableCollection<RepositoryItem> _repositories = [];
     private RepositoryItem? _selectedRepository;
     private bool _isLoading;
-    private string _statusText = "Ready";
+    private string _statusText = "";
     private OnefetchResult? _onefetchData;
     private TokeiResult? _tokeiData;
     private List<LanguageDisplayItem> _languages = [];
@@ -40,6 +40,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         OpenSettingsCommand = new RelayCommand(() => OpenSettings());
         RefreshToolStatus();
         LoadSavedRepos();
+        StatusText = Loc.Instance["Ready"];
     }
 
     public ToolSettings Settings => _settings;
@@ -140,7 +141,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             var missing = new List<string>();
             if (!_resolver.IsTokeiAvailable) missing.Add("tokei");
             if (!_resolver.IsOnefetchAvailable) missing.Add("onefetch");
-            ToolsStatusText = $"{string.Join(" & ", missing)} not configured — open Settings";
+            ToolsStatusText = $"{string.Join(" & ", missing)} {Loc.Instance["NotConfigured"]}";
         }
         CommandManager.InvalidateRequerySuggested();
     }
@@ -170,7 +171,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             }
         }
         if (Repositories.Count > 0)
-            StatusText = $"{Repositories.Count} repositories loaded";
+            StatusText = $"{Repositories.Count}{Loc.Instance["ReposLoaded"]}";
     }
 
     private void SaveRepos()
@@ -195,7 +196,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 }
                 return;
             }
-            StatusText = "Not a git repository";
+            StatusText = Loc.Instance["NotGitRepo"];
             return;
         }
 
@@ -206,7 +207,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         if (Repositories.Any(r => string.Equals(r.Path, repoPath, StringComparison.OrdinalIgnoreCase)))
         {
-            StatusText = "Repository already added";
+            StatusText = Loc.Instance["RepoAlreadyAdded"];
             return;
         }
 
@@ -214,14 +215,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
         var item = new RepositoryItem { Name = name, Path = repoPath };
         Repositories.Add(item);
         SaveRepos();
-        StatusText = $"Added {name}";
+        StatusText = $"{Loc.Instance["Added"]}{name}";
     }
 
     private void AddRepoByDialog()
     {
         using var dialog = new System.Windows.Forms.FolderBrowserDialog
         {
-            Description = "Select a Git repository folder",
+            Description = Loc.Instance["SelectGitFolder"],
             UseDescriptionForTitle = true
         };
 
@@ -240,7 +241,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         OnefetchData = null;
         TokeiData = null;
         SaveRepos();
-        StatusText = $"Removed {name}";
+        StatusText = $"{Loc.Instance["Removed"]}{name}";
     }
 
     private async void LoadRepoInfoSafe(RepositoryItem repo)
@@ -254,7 +255,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         try
         {
             IsLoading = true;
-            StatusText = $"Loading {repo.Name}...";
+            StatusText = $"{Loc.Instance["Loading"]}{repo.Name}...";
 
             var onefetchTask = _service.GetOnefetchAsync(repo.Path);
             var tokeiTask = _service.GetTokeiAsync(repo.Path);
@@ -270,7 +271,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             OnefetchData = onefetchResult;
             TokeiData = tokeiResult;
 
-            StatusText = $"Loaded {repo.Name}";
+            StatusText = $"{Loc.Instance["Loaded"]}{repo.Name}";
         }
         catch (Exception ex)
         {

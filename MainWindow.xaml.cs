@@ -2,6 +2,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using FluentRepoInfo.Helpers;
+using FluentRepoInfo.Services;
 using FluentRepoInfo.ViewModels;
 
 namespace FluentRepoInfo;
@@ -16,10 +17,23 @@ public partial class MainWindow : Window
         DataContext = _vm;
         _vm.PropertyChanged += ViewModel_PropertyChanged;
         _vm.SettingsChanged += ViewModel_SettingsChanged;
+        Loc.Instance.StringChanged += (_, _) => UpdateLocStrings();
         InitializeComponent();
         UpdateToolsReadyUI();
+        UpdateLocStrings();
         if (_vm.ToolsReady && _vm.OnefetchData is null)
             EmptyState.Visibility = Visibility.Visible;
+    }
+
+    private void UpdateLocStrings()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(UpdateLocStrings));
+            return;
+        }
+        var loc = Loc.Instance;
+        PoweredByText.Text = $"{loc["PoweredBy"]}tokei{loc["And"]}onefetch";
     }
 
     protected override void OnDragEnter(System.Windows.DragEventArgs e)
@@ -113,6 +127,7 @@ public partial class MainWindow : Window
     private void UpdateOnefetchUI()
     {
         var data = _vm.OnefetchData;
+        var loc = Loc.Instance;
         if (data?.InfoFields is null)
         {
             DetailScroll.Visibility = Visibility.Collapsed;
@@ -147,7 +162,7 @@ public partial class MainWindow : Window
                 case Models.OnefetchContributorsInfo co: totalContributors = co.TotalNumberOfAuthors; break;
                 case Models.OnefetchUrlInfo ui: repoUrl = ui.RepoUrl; break;
                 case Models.OnefetchCommitsInfo cm: numberOfCommits = cm.NumberOfCommits; break;
-                case Models.OnefetchLocInfo loc: linesOfCode = loc.LinesOfCode; break;
+                case Models.OnefetchLocInfo lco: linesOfCode = lco.LinesOfCode; break;
                 case Models.OnefetchSizeInfo si: repoSize = si.RepoSize; fileCount = si.FileCount; break;
                 case Models.OnefetchLicenseInfo lic: license = lic.License; break;
             }
@@ -162,34 +177,34 @@ public partial class MainWindow : Window
 
         var gitInfoItems = new List<InfoDisplayItem>
         {
-            new("Branch", branches.ToString()),
-            new("Tags", tags.ToString()),
-            new("Head", headCommit is not null ? $"{headCommit} ({string.Join(", ", refs)})" : "N/A"),
-            new("Version", version ?? "N/A"),
-            new("Commits", numberOfCommits.ToString()),
-            new("Contributors", totalContributors.ToString()),
-            new("Created", created ?? "N/A"),
-            new("Last Change", lastChange ?? "N/A"),
-            new("Lines of Code", linesOfCode.ToString("N0")),
-            new("Size", repoSize ?? "N/A"),
-            new("Files", fileCount.ToString("N0")),
-            new("License", license ?? "N/A"),
-            new("Dependencies", dependencies ?? "N/A"),
-            new("URL", repoUrl ?? "N/A"),
+            new(loc["Branch"], branches.ToString()),
+            new(loc["Tags"], tags.ToString()),
+            new(loc["Head"], headCommit is not null ? $"{headCommit} ({string.Join(", ", refs)})" : "N/A"),
+            new(loc["Version"], version ?? "N/A"),
+            new(loc["Commits"], numberOfCommits.ToString()),
+            new(loc["Contributors"], totalContributors.ToString()),
+            new(loc["Created"], created ?? "N/A"),
+            new(loc["LastChange"], lastChange ?? "N/A"),
+            new(loc["LinesOfCode"], linesOfCode.ToString("N0")),
+            new(loc["Size"], repoSize ?? "N/A"),
+            new(loc["Files"], fileCount.ToString("N0")),
+            new(loc["License"], license ?? "N/A"),
+            new(loc["Dependencies"], dependencies ?? "N/A"),
+            new(loc["URL"], repoUrl ?? "N/A"),
         };
         if (pendingAdded > 0 || pendingDeleted > 0 || pendingModified > 0)
-            gitInfoItems.Add(new InfoDisplayItem("Pending", $"+{pendingAdded} -{pendingDeleted} ~{pendingModified}"));
+            gitInfoItems.Add(new InfoDisplayItem(loc["Pending"], $"+{pendingAdded} -{pendingDeleted} ~{pendingModified}"));
 
         GitInfoPanel.ItemsSource = gitInfoItems;
 
         AuthorPanel.ItemsSource = _vm.Authors.Select(a => new AuthorDisplayUI(
             a.Name,
             a.Name.Length > 0 ? a.Name[..1].ToUpper() : "?",
-            $"{a.Commits} commits",
+            $"{a.Commits} {loc["CommitsLabel"]}",
             $"{a.Contribution}%"
         )).ToList();
 
-        ChurnPanel.ItemsSource = _vm.Churns.Select(c => new ChurnDisplayUI(c.FilePath, $"{c.Commits} changes")).ToList();
+        ChurnPanel.ItemsSource = _vm.Churns.Select(c => new ChurnDisplayUI(c.FilePath, $"{c.Commits} {loc["Changes"]}")).ToList();
     }
 
     private void BuildLanguageBar(List<LanguageDisplayItem> languages)
@@ -250,7 +265,7 @@ public partial class MainWindow : Window
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
                 VerticalAlignment = System.Windows.VerticalAlignment.Stretch,
                 Cursor = System.Windows.Input.Cursors.Hand,
-                Opacity = 0.85
+                Opacity = App.IsDarkMode ? 1.0 : 0.85
             };
             border.MouseEnter += LanguageBarSegment_MouseEnter;
             border.MouseLeave += LanguageBarSegment_MouseLeave;
@@ -321,10 +336,11 @@ public partial class MainWindow : Window
             if (labelBorder == null) continue;
             var data = labelBorder.DataContext as LanguageDisplayUI;
             var isTarget = data?.Name == langName;
+            var isDark = App.IsDarkMode;
             labelBorder.Background = isTarget
-                ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(25, 128, 128, 128))
+                ? (System.Windows.Media.Brush?)System.Windows.Application.Current.FindResource("HoverHighlightBrush")
                 : System.Windows.Media.Brushes.Transparent;
-            labelBorder.Opacity = isTarget ? 1.0 : 0.35;
+            labelBorder.Opacity = isTarget ? 1.0 : (isDark ? 0.55 : 0.35);
         }
     }
 
@@ -332,7 +348,7 @@ public partial class MainWindow : Window
     {
         foreach (Border child in LanguageBarGrid.Children.OfType<Border>())
         {
-            child.Opacity = 0.85;
+            child.Opacity = App.IsDarkMode ? 1.0 : 0.85;
             child.RenderTransform = null;
         }
 

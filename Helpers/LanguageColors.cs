@@ -60,22 +60,31 @@ public static class LanguageColors
 
     public static System.Windows.Media.Brush GetBrush(string? language)
     {
-        if (language is null) return new System.Windows.Media.SolidColorBrush(System.Windows.Media.Colors.Gray);
-        if (ColorMap.TryGetValue(language, out var hex))
-        {
-            var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
-            return new System.Windows.Media.SolidColorBrush(color);
-        }
-        return new System.Windows.Media.SolidColorBrush(System.Windows.Media.Colors.Gray);
+        var color = GetColor(language);
+        return new System.Windows.Media.SolidColorBrush(color);
     }
 
     public static System.Windows.Media.Color GetColor(string? language)
     {
-        if (language is null) return System.Windows.Media.Colors.Gray;
-        if (ColorMap.TryGetValue(language, out var hex))
-        {
-            return (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
-        }
-        return System.Windows.Media.Colors.Gray;
+        var isDark = App.IsDarkMode;
+        var fallback = isDark ? System.Windows.Media.Colors.LightGray : System.Windows.Media.Colors.Gray;
+
+        if (language is null) return fallback;
+        if (!ColorMap.TryGetValue(language, out var hex)) return fallback;
+
+        var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
+
+        if (isDark && (color.R + color.G + color.B) < 180)
+            color = BlendTowardWhite(color, 0.55);
+
+        return color;
+    }
+
+    private static System.Windows.Media.Color BlendTowardWhite(System.Windows.Media.Color c, double factor)
+    {
+        return System.Windows.Media.Color.FromRgb(
+            (byte)(c.R + (255 - c.R) * factor),
+            (byte)(c.G + (255 - c.G) * factor),
+            (byte)(c.B + (255 - c.B) * factor));
     }
 }

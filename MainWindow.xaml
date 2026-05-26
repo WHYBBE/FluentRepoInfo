@@ -18,11 +18,6 @@
         <local:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis"/>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
-        <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FFFFFF"/>
-        <SolidColorBrush x:Key="DividerStrokeBrush" Color="#E5E5E5"/>
-        <SolidColorBrush x:Key="ControlAltBrush" Color="#F5F5F5"/>
-        <SolidColorBrush x:Key="DropHighlightBrush" Color="#300078D7"/>
-
         <Style x:Key="CardBorder" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
             <Setter Property="CornerRadius" Value="8"/>
@@ -56,6 +51,7 @@
             <Setter Property="Margin" Value="3,0"/>
             <Setter Property="FontFamily" Value="{StaticResource SymbolThemeFontFamily}"/>
             <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Foreground" Value="{DynamicResource SidebarButtonForegroundBrush}"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -72,7 +68,7 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="BtnBorder" Property="Background"
-                                        Value="{DynamicResource {x:Static SystemColors.ControlBrushKey}}"/>
+                                        Value="{DynamicResource SidebarButtonHoverBrush}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="BtnBorder" Property="Opacity" Value="0.6"/>
@@ -90,11 +86,11 @@
     <Grid RowDefinitions="*,32">
         <Grid ColumnDefinitions="240,*">
             <Border x:Name="Sidebar" Grid.Column="0"
-                    Background="{DynamicResource ControlAltBrush}"
+                    Background="{DynamicResource SidebarBackgroundBrush}"
                     BorderBrush="{DynamicResource DividerStrokeBrush}" BorderThickness="0,0,1,0"
                     AllowDrop="True">
                 <Grid RowDefinitions="Auto,*,Auto,Auto">
-                    <TextBlock Text="Repositories" Style="{StaticResource BodyStrongTextBlockStyle}"
+                    <TextBlock Text="{local:Loc Repositories}" Style="{StaticResource BodyStrongTextBlockStyle}"
                                Margin="16,14,16,6" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
 
                     <ListBox x:Name="RepoList" Grid.Row="1"
@@ -122,7 +118,7 @@
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
                                                     <Setter TargetName="ItemBorder" Property="Background"
-                                                            Value="{DynamicResource {x:Static SystemColors.ControlBrushKey}}"/>
+                                                            Value="{DynamicResource SidebarHoverBrush}"/>
                                                 </Trigger>
                                                 <Trigger Property="IsSelected" Value="True">
                                                     <Setter TargetName="ItemBorder" Property="Background"
@@ -155,7 +151,7 @@
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrongTextBlockStyle}"/>
                                         <TextBlock Text="{Binding Path}" Style="{StaticResource CaptionTextBlockStyle}"
-                                                   Opacity="0.6"
+                                                   Foreground="{DynamicResource SubtleTextBrush}"
                                                    TextTrimming="CharacterEllipsis" MaxWidth="170"/>
                                     </StackPanel>
                                 </Grid>
@@ -169,7 +165,7 @@
                             <TextBlock Text="&#xE7C3;" FontFamily="{StaticResource SymbolThemeFontFamily}"
                                        FontSize="24" HorizontalAlignment="Center" Margin="0,0,0,6"
                                        Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"/>
-                            <TextBlock Text="Drop repo here"
+                            <TextBlock Text="{local:Loc DropRepoHere}"
                                        Style="{StaticResource CaptionTextBlockStyle}"
                                        Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"
                                        HorizontalAlignment="Center"/>
@@ -179,13 +175,13 @@
                     <Border Grid.Row="2" BorderBrush="{DynamicResource DividerStrokeBrush}" BorderThickness="0,0,0,1" Margin="8,4"/>
                     <StackPanel Grid.Row="3" Margin="8,6" Orientation="Horizontal">
                         <Button Content="&#xE8E5;" Style="{StaticResource SidebarButton}"
-                                ToolTip="Add repository" Command="{Binding AddRepoCommand}"/>
+                                ToolTip="{local:Loc AddRepository}" Command="{Binding AddRepoCommand}"/>
                         <Button Content="&#xE74D;" Style="{StaticResource SidebarButton}"
-                                ToolTip="Remove" Command="{Binding RemoveRepoCommand}"/>
+                                ToolTip="{local:Loc Remove}" Command="{Binding RemoveRepoCommand}"/>
                         <Button Content="&#xE72C;" Style="{StaticResource SidebarButton}"
-                                ToolTip="Refresh" Command="{Binding RefreshCommand}"/>
+                                ToolTip="{local:Loc Refresh}" Command="{Binding RefreshCommand}"/>
                         <Button Content="&#xE713;" Style="{StaticResource SidebarButton}"
-                                ToolTip="Settings" Command="{Binding OpenSettingsCommand}"/>
+                                ToolTip="{local:Loc Settings}" Command="{Binding OpenSettingsCommand}"/>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -197,15 +193,15 @@
                         <StackPanel HorizontalAlignment="Center">
                             <TextBlock Text="&#xE946;" FontFamily="{StaticResource SymbolThemeFontFamily}"
                                        FontSize="56" HorizontalAlignment="Center" Margin="0,0,0,16"
-                                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" Opacity="0.3"/>
-                            <TextBlock Text="Tools not configured"
+                                       Foreground="{DynamicResource VerySubtleTextBrush}"/>
+                            <TextBlock Text="{local:Loc ToolsNotConfigured}"
                                        Style="{StaticResource SubtitleTextBlockStyle}"
-                                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
-                                       HorizontalAlignment="Center" Opacity="0.5"/>
+                                       Foreground="{DynamicResource SubtleTextBrush}"
+                                       HorizontalAlignment="Center"/>
                             <TextBlock Text="{Binding ToolsStatusText}"
                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
-                                       HorizontalAlignment="Center" Margin="0,8,0,0" Opacity="0.4"/>
+                                       Foreground="{DynamicResource VerySubtleTextBrush}"
+                                       HorizontalAlignment="Center" Margin="0,8,0,0"/>
                         </StackPanel>
                     </Grid>
 
@@ -215,15 +211,15 @@
                         <StackPanel HorizontalAlignment="Center">
                             <TextBlock Text="&#xE946;" FontFamily="{StaticResource SymbolThemeFontFamily}"
                                        FontSize="56" HorizontalAlignment="Center" Margin="0,0,0,16"
-                                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" Opacity="0.3"/>
-                            <TextBlock Text="Select a repository to explore"
+                                       Foreground="{DynamicResource VerySubtleTextBrush}"/>
+                            <TextBlock Text="{local:Loc SelectRepoToExplore}"
                                        Style="{StaticResource SubtitleTextBlockStyle}"
-                                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
-                                       HorizontalAlignment="Center" Opacity="0.5"/>
-                            <TextBlock Text="Drag a folder or click Add to get started"
+                                       Foreground="{DynamicResource SubtleTextBrush}"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock Text="{local:Loc DragOrClickAdd}"
                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
-                                       HorizontalAlignment="Center" Margin="0,8,0,0" Opacity="0.4"/>
+                                       Foreground="{DynamicResource VerySubtleTextBrush}"
+                                       HorizontalAlignment="Center" Margin="0,8,0,0"/>
                         </StackPanel>
                     </Grid>
 
@@ -267,7 +263,7 @@
                         <Grid ColumnDefinitions="*,*" Margin="0,0,0,12">
                             <Border Style="{StaticResource CardBorder}" Grid.Column="0" Margin="0,0,6,0">
                                 <StackPanel>
-                                    <TextBlock Text="Git Info" Style="{StaticResource SectionHeader}"/>
+                                    <TextBlock Text="{local:Loc GitInfo}" Style="{StaticResource SectionHeader}"/>
                                     <ItemsControl x:Name="GitInfoPanel">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
@@ -283,7 +279,7 @@
 
                             <Border Style="{StaticResource CardBorder}" Grid.Column="1" Margin="6,0,0,0">
                                 <StackPanel>
-                                    <TextBlock Text="Languages" Style="{StaticResource SectionHeader}"/>
+                                    <TextBlock Text="{local:Loc Languages}" Style="{StaticResource SectionHeader}"/>
                                     <ItemsControl x:Name="LanguagePanel">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
@@ -310,13 +306,13 @@
                         <Grid ColumnDefinitions="*,*" Margin="0,0,0,12">
                             <Border Style="{StaticResource CardBorder}" Grid.Column="0" Margin="0,0,6,0">
                                 <StackPanel>
-                                    <TextBlock Text="Top Authors" Style="{StaticResource SectionHeader}"/>
+                                    <TextBlock Text="{local:Loc TopAuthors}" Style="{StaticResource SectionHeader}"/>
                                     <ItemsControl x:Name="AuthorPanel">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <Grid Margin="0,0,0,6" ColumnDefinitions="Auto,*,Auto,Auto">
                                                     <Border Width="24" Height="24" CornerRadius="12" Margin="0,0,8,0"
-                                                            Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
+                                                            Background="{DynamicResource AuthorAvatarBrush}">
                                                         <TextBlock Text="{Binding Initial}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                                    Style="{StaticResource CaptionTextBlockStyle}" FontWeight="Bold"/>
                                                     </Border>
@@ -339,18 +335,18 @@
 
                             <Border Style="{StaticResource CardBorder}" Grid.Column="1" Margin="6,0,0,0">
                                 <StackPanel>
-                                    <TextBlock Text="Code Statistics" Style="{StaticResource SectionHeader}"/>
+                                    <TextBlock Text="{local:Loc CodeStatistics}" Style="{StaticResource SectionHeader}"/>
                                     <Grid Margin="0,0,0,8" ColumnDefinitions="20,*,72,72,72">
-                                        <TextBlock Text="Language" Grid.Column="1"
+                                        <TextBlock Text="{local:Loc Language}" Grid.Column="1"
                                                    Style="{StaticResource CaptionTextBlockStyle}"
                                                    Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
-                                        <TextBlock Text="Code" Grid.Column="2"
+                                        <TextBlock Text="{local:Loc Code}" Grid.Column="2"
                                                    Style="{StaticResource CaptionTextBlockStyle}"
                                                    Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" HorizontalAlignment="Right"/>
-                                        <TextBlock Text="Comments" Grid.Column="3"
+                                        <TextBlock Text="{local:Loc Comments}" Grid.Column="3"
                                                    Style="{StaticResource CaptionTextBlockStyle}"
                                                    Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" HorizontalAlignment="Right"/>
-                                        <TextBlock Text="Blanks" Grid.Column="4"
+                                        <TextBlock Text="{local:Loc Blanks}" Grid.Column="4"
                                                    Style="{StaticResource CaptionTextBlockStyle}"
                                                    Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" HorizontalAlignment="Right"/>
                                     </Grid>
@@ -370,7 +366,7 @@
                                     </ItemsControl>
                                     <Border Height="1" Background="{DynamicResource DividerStrokeBrush}" Margin="0,8"/>
                                     <Grid Margin="0,2,0,0" ColumnDefinitions="20,*,72,72,72">
-                                        <TextBlock Text="Total" Grid.Column="1" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                                        <TextBlock Text="{local:Loc Total}" Grid.Column="1" Style="{StaticResource BodyStrongTextBlockStyle}"/>
                                         <TextBlock x:Name="TotalCode" Grid.Column="2" Style="{StaticResource BodyStrongTextBlockStyle}" HorizontalAlignment="Right"/>
                                         <TextBlock x:Name="TotalComments" Grid.Column="3" Style="{StaticResource BodyTextBlockStyle}" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" HorizontalAlignment="Right"/>
                                         <TextBlock x:Name="TotalBlanks" Grid.Column="4" Style="{StaticResource BodyTextBlockStyle}" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" HorizontalAlignment="Right"/>
@@ -381,7 +377,7 @@
 
                         <Border Style="{StaticResource CardBorder}">
                             <StackPanel>
-                                <TextBlock Text="Most Changed Files" Style="{StaticResource SectionHeader}"/>
+                                <TextBlock Text="{local:Loc MostChangedFiles}" Style="{StaticResource SectionHeader}"/>
                                 <ItemsControl x:Name="ChurnPanel">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -405,12 +401,10 @@
             </Grid>
 
         <Border Grid.Row="1" Padding="16,0" BorderBrush="{DynamicResource DividerStrokeBrush}" BorderThickness="0,1,0,0"
-                Background="{DynamicResource ControlAltBrush}">
+                Background="{DynamicResource StatusBarBackgroundBrush}">
             <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center"
-                           Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}">
-                    <Run Text="Powered by "/><Run Text="tokei"/><Run Text=" &amp; "/><Run Text="onefetch"/>
-                </TextBlock>
+                <TextBlock x:Name="PoweredByText" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center"
+                           Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock x:Name="LoadingIcon" Text="&#xE912;" FontFamily="{StaticResource SymbolThemeFontFamily}"
                                FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"

@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using FluentRepoInfo.Services;
 
 namespace FluentRepoInfo.Models;
 
@@ -9,6 +10,8 @@ public sealed class ToolSettings
     public string? TokeiPath { get; set; }
     public bool UseEnvVarOnefetch { get; set; } = true;
     public string? OnefetchPath { get; set; }
+    public string Language { get; set; } = "EN";
+    public string Theme { get; set; } = "System";
 
     private static readonly string SettingsPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -36,4 +39,17 @@ public sealed class ToolSettings
         }
         catch { }
     }
+
+    public AppLanguage GetLanguage() => Language switch
+    {
+        "ZH" => AppLanguage.ZH,
+        _ => AppLanguage.EN
+    };
+
+    public AppTheme GetTheme() => Theme switch
+    {
+        "Light" => AppTheme.Light,
+        "Dark" => AppTheme.Dark,
+        _ => AppTheme.System
+    };
 }
