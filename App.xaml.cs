@@ -50,9 +50,9 @@ public partial class App : System.Windows.Application
         Current.Resources["AuthorAvatarBrush"] = new SolidColorBrush(
             isDark ? System.Windows.Media.Color.FromRgb(76, 76, 76) : System.Windows.Media.Color.FromRgb(234, 234, 234));
         Current.Resources["SubtleTextBrush"] = new SolidColorBrush(
-            isDark ? System.Windows.Media.Color.FromArgb(180, 200, 200, 200) : System.Windows.Media.Color.FromArgb(130, 100, 100, 100));
+            isDark ? System.Windows.Media.Color.FromArgb(180, 200, 200, 200) : System.Windows.Media.Color.FromRgb(110, 110, 110));
         Current.Resources["VerySubtleTextBrush"] = new SolidColorBrush(
-            isDark ? System.Windows.Media.Color.FromArgb(110, 200, 200, 200) : System.Windows.Media.Color.FromArgb(70, 100, 100, 100));
+            isDark ? System.Windows.Media.Color.FromArgb(110, 200, 200, 200) : System.Windows.Media.Color.FromArgb(160, 100, 100, 100));
         Current.Resources["DropHighlightBrush"] = new SolidColorBrush(
             isDark ? System.Windows.Media.Color.FromArgb(60, 96, 156, 255) : System.Windows.Media.Color.FromArgb(48, 0, 120, 215));
         Current.Resources["ErrorTextBrush"] = new SolidColorBrush(
@@ -62,11 +62,11 @@ public partial class App : System.Windows.Application
         Current.Resources["DisabledSectionBrush"] = new SolidColorBrush(
             isDark ? System.Windows.Media.Color.FromArgb(150, 200, 200, 200) : System.Windows.Media.Color.FromArgb(100, 100, 100, 100));
         Current.Resources["SidebarHoverBrush"] = new SolidColorBrush(
-            isDark ? System.Windows.Media.Color.FromRgb(55, 55, 55) : System.Windows.Media.Color.FromRgb(234, 234, 234));
+            isDark ? System.Windows.Media.Color.FromRgb(75, 75, 75) : System.Windows.Media.Color.FromRgb(234, 234, 234));
         Current.Resources["SidebarButtonForegroundBrush"] = new SolidColorBrush(
             isDark ? System.Windows.Media.Color.FromRgb(220, 220, 220) : System.Windows.Media.Color.FromRgb(60, 60, 60));
         Current.Resources["SidebarButtonHoverBrush"] = new SolidColorBrush(
-            isDark ? System.Windows.Media.Color.FromRgb(60, 60, 60) : System.Windows.Media.Color.FromRgb(220, 220, 220));
+            isDark ? System.Windows.Media.Color.FromRgb(75, 75, 75) : System.Windows.Media.Color.FromRgb(220, 220, 220));
     }
 
     public static bool IsSystemDarkMode()

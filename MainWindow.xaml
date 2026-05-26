@@ -86,7 +86,6 @@
     <Grid RowDefinitions="*,32">
         <Grid ColumnDefinitions="240,*">
             <Border x:Name="Sidebar" Grid.Column="0"
-                    Background="{DynamicResource SidebarBackgroundBrush}"
                     BorderBrush="{DynamicResource DividerStrokeBrush}" BorderThickness="0,0,1,0"
                     AllowDrop="True">
                 <Grid RowDefinitions="Auto,*,Auto,Auto">
@@ -119,6 +118,8 @@
                                                 <Trigger Property="IsMouseOver" Value="True">
                                                     <Setter TargetName="ItemBorder" Property="Background"
                                                             Value="{DynamicResource SidebarHoverBrush}"/>
+                                                    <Setter Property="Foreground"
+                                                            Value="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"/>
                                                 </Trigger>
                                                 <Trigger Property="IsSelected" Value="True">
                                                     <Setter TargetName="ItemBorder" Property="Background"
@@ -151,7 +152,7 @@
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrongTextBlockStyle}"/>
                                         <TextBlock Text="{Binding Path}" Style="{StaticResource CaptionTextBlockStyle}"
-                                                   Foreground="{DynamicResource SubtleTextBrush}"
+                                                   Opacity="0.65"
                                                    TextTrimming="CharacterEllipsis" MaxWidth="170"/>
                                     </StackPanel>
                                 </Grid>
