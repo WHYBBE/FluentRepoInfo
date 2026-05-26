@@ -169,31 +169,45 @@ public partial class MainWindow : Window
         }
 
         RepoTitle.Text = repoName ?? "Unknown";
-        RepoDesc.Text = description ?? "";
+        if (!string.IsNullOrWhiteSpace(description))
+        {
+            RepoDesc.Text = description;
+            RepoDesc.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            RepoDesc.Text = "";
+            RepoDesc.Visibility = Visibility.Collapsed;
+        }
 
         BuildLanguageBar(_vm.Languages);
         LanguageBarLabels.ItemsSource = _vm.Languages.Select(l => new LanguageDisplayUI(l.Name, LanguageColors.GetBrush(l.Name), $"{l.Percentage:F1}%")).ToList();
-        LanguagePanel.ItemsSource = _vm.Languages.Select(l => new LanguageDisplayUI(l.Name, LanguageColors.GetBrush(l.Name), $"{l.Percentage:F1}%")).ToList();
+
+        var metrics = new List<FrameworkElement>
+        {
+            new MetricUI(loc["Commits"], numberOfCommits.ToString("N0")),
+            new MetricUI(loc["Contributors"], totalContributors.ToString()),
+            new MetricUI(loc["LinesOfCode"], linesOfCode.ToString("N0")),
+            new MetricUI(loc["Files"], fileCount.ToString("N0")),
+            new MetricUI(loc["Branch"], branches.ToString()),
+            new MetricUI(loc["Tags"], tags.ToString()),
+        };
+        if (pendingAdded > 0 || pendingDeleted > 0 || pendingModified > 0)
+            metrics.Add(new MetricUI(loc["Pending"], $"+{pendingAdded} -{pendingDeleted} ~{pendingModified}"));
+        MetricsPanel.Children.Clear();
+        foreach (var m in metrics) MetricsPanel.Children.Add(m);
 
         var gitInfoItems = new List<InfoDisplayItem>
         {
-            new(loc["Branch"], branches.ToString()),
-            new(loc["Tags"], tags.ToString()),
             new(loc["Head"], headCommit is not null ? $"{headCommit} ({string.Join(", ", refs)})" : "N/A"),
             new(loc["Version"], version ?? "N/A"),
-            new(loc["Commits"], numberOfCommits.ToString()),
-            new(loc["Contributors"], totalContributors.ToString()),
             new(loc["Created"], created ?? "N/A"),
             new(loc["LastChange"], lastChange ?? "N/A"),
-            new(loc["LinesOfCode"], linesOfCode.ToString("N0")),
             new(loc["Size"], repoSize ?? "N/A"),
-            new(loc["Files"], fileCount.ToString("N0")),
             new(loc["License"], license ?? "N/A"),
             new(loc["Dependencies"], dependencies ?? "N/A"),
             new(loc["URL"], repoUrl ?? "N/A"),
         };
-        if (pendingAdded > 0 || pendingDeleted > 0 || pendingModified > 0)
-            gitInfoItems.Add(new InfoDisplayItem(loc["Pending"], $"+{pendingAdded} -{pendingDeleted} ~{pendingModified}"));
 
         GitInfoPanel.ItemsSource = gitInfoItems;
 
@@ -380,4 +394,25 @@ public partial class MainWindow : Window
     private record AuthorDisplayUI(string Name, string Initial, string DisplayCommits, string DisplayContribution);
     private record ChurnDisplayUI(string FilePath, string DisplayCommits);
     private record TokeiLanguageDisplayUI(string Name, System.Windows.Media.Brush Brush, string DisplayCode, string DisplayComments, string DisplayBlanks);
+
+    private class MetricUI : StackPanel
+    {
+        public MetricUI(string label, string value)
+        {
+            Margin = new Thickness(0, 0, 28, 0);
+            Children.Add(new TextBlock
+            {
+                Text = value,
+                Style = (System.Windows.Style)System.Windows.Application.Current.FindResource("SubtitleTextBlockStyle"),
+                Foreground = (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("SidebarButtonForegroundBrush")
+            });
+            Children.Add(new TextBlock
+            {
+                Text = label,
+                Style = (System.Windows.Style)System.Windows.Application.Current.FindResource("CaptionTextBlockStyle"),
+                Foreground = (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("SubtleTextBrush"),
+                Margin = new Thickness(0, 2, 0, 0)
+            });
+        }
+    }
 }
