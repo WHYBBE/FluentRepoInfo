@@ -88,15 +88,22 @@ public sealed class GitInfoService
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
-            CreateNoWindow = true
+            CreateNoWindow = true,
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
+            StandardErrorEncoding = System.Text.Encoding.UTF8
         };
 
         process.Start();
-        var outputTask = process.StandardOutput.ReadToEndAsync(ct);
-        var errorTask = process.StandardError.ReadToEndAsync(ct);
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+        var outputBuilder = new System.Text.StringBuilder();
+        var errorBuilder = new System.Text.StringBuilder();
+        process.OutputDataReceived += (_, e) => { if (e.Data is not null) outputBuilder.AppendLine(e.Data); };
+        process.ErrorDataReceived += (_, e) => { if (e.Data is not null) errorBuilder.AppendLine(e.Data); };
+
         await process.WaitForExitAsync(ct);
-        var output = await outputTask;
-        var error = await errorTask;
+        var output = outputBuilder.ToString();
+        var error = errorBuilder.ToString();
         return (output, process.ExitCode, error);
     }
 }

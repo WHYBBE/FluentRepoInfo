@@ -6,94 +6,95 @@
         xmlns:vm="clr-namespace:FluentRepoInfo.ViewModels"
         xmlns:local="clr-namespace:FluentRepoInfo"
         mc:Ignorable="d"
-        Title="FluentRepoInfo - Git Repository Viewer"
+        Title="FluentRepoInfo"
         Width="1200" Height="720"
-        MinWidth="800" MinHeight="500"
+        MinWidth="900" MinHeight="560"
         ResizeMode="CanResizeWithGrip"
         AllowDrop="True"
         d:DataContext="{d:DesignInstance vm:MainViewModel}">
     <Window.Resources>
         <local:LanguageBrushConverter x:Key="LanguageBrushConverter"/>
         <local:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
+        <local:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis"/>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
-        <SolidColorBrush x:Key="CardBackground" Color="#18000000"/>
-        <SolidColorBrush x:Key="SidebarBackground" Color="#F6F6F6"/>
-        <SolidColorBrush x:Key="DividerBrush" Color="#E5E5E5"/>
-        <SolidColorBrush x:Key="DropHighlightBrush" Color="#400078D7"/>
+
+        <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="DividerStrokeBrush" Color="#E5E5E5"/>
+        <SolidColorBrush x:Key="ControlAltBrush" Color="#F5F5F5"/>
+        <SolidColorBrush x:Key="DropHighlightBrush" Color="#300078D7"/>
+
         <Style x:Key="CardBorder" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource CardBackground}"/>
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
             <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Padding" Value="16"/>
-            <Setter Property="Margin" Value="0,0,0,8"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}"/>
+            <Setter Property="Padding" Value="20"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect ShadowDepth="0" BlurRadius="4" Opacity="0.04" Direction="0"/>
+                </Setter.Value>
+            </Setter>
         </Style>
-        <Style x:Key="SectionHeader" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
-            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}"/>
-            <Setter Property="Margin" Value="0,0,0,10"/>
+
+        <Style x:Key="SectionHeader" TargetType="TextBlock" BasedOn="{StaticResource SubtitleTextBlockStyle}">
+            <Setter Property="Margin" Value="0,0,0,14"/>
         </Style>
+
         <Style x:Key="InfoLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
             <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
-            <Setter Property="Margin" Value="0,0,8,0"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,0,2"/>
         </Style>
-        <Style x:Key="InfoValueStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
-            <Setter Property="VerticalAlignment" Value="Center"/>
+
+        <Style x:Key="InfoValueStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+        </Style>
+
+        <Style x:Key="SidebarButton" TargetType="Button">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="FontFamily" Value="{StaticResource SymbolThemeFontFamily}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
         </Style>
     </Window.Resources>
 
-    <Grid RowDefinitions="Auto,*,Auto">
-        <Border Grid.Row="0" Padding="16,10" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1"
-                Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
-            <Grid ColumnDefinitions="Auto,*">
-                <TextBlock Text="&#xE946;" FontFamily="{StaticResource SymbolThemeFontFamily}"
-                           FontSize="18" VerticalAlignment="Center"
-                           Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" Margin="0,0,10,0"/>
-                <TextBlock Text="FluentRepoInfo" Style="{StaticResource SubtitleTextBlockStyle}"
-                           VerticalAlignment="Center" Grid.Column="1"/>
-            </Grid>
-        </Border>
-
-        <Grid Grid.Row="1" ColumnDefinitions="260,*">
-            <Border x:Name="Sidebar" Grid.Column="0" Background="{DynamicResource SidebarBackground}"
-                    BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,1,0"
+    <Grid RowDefinitions="*,32">
+        <Grid ColumnDefinitions="240,*">
+            <Border x:Name="Sidebar" Grid.Column="0"
+                    Background="{DynamicResource ControlAltBrush}"
+                    BorderBrush="{DynamicResource DividerStrokeBrush}" BorderThickness="0,0,1,0"
                     AllowDrop="True">
-                <Grid RowDefinitions="Auto,*,Auto">
-                    <StackPanel Grid.Row="0" Margin="10,8" Orientation="Horizontal">
-                        <TextBlock Text="Repositories" Style="{StaticResource BodyStrongTextBlockStyle}"
-                                   Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
-                                   VerticalAlignment="Center"/>
-                        <Border CornerRadius="12" Background="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"
-                                Margin="8,0,0,0" Padding="6,2" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Repositories.Count}" Foreground="White"
-                                       Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center"/>
-                        </Border>
-                    </StackPanel>
+                <Grid RowDefinitions="Auto,*,Auto,Auto">
+                    <TextBlock Text="Repositories" Style="{StaticResource BodyStrongTextBlockStyle}"
+                               Margin="16,14,16,6" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
 
                     <ListBox x:Name="RepoList" Grid.Row="1"
                              ItemsSource="{Binding Repositories}"
                              SelectedItem="{Binding SelectedRepository}"
                              BorderThickness="0" Background="Transparent"
-                             Margin="0" Padding="0"
+                             Margin="4,0" Padding="0"
                              AllowDrop="True"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
                                 <Setter Property="Padding" Value="0"/>
-                                <Setter Property="Margin" Value="2,1"/>
+                                <Setter Property="Margin" Value="1,2"/>
                             </Style>
                         </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Grid Margin="10,6" ColumnDefinitions="Auto,*,Auto">
-                                    <Ellipse Width="8" Height="8" Margin="0,0,8,0"
-                                             Fill="{Binding PrimaryLanguage, Converter={StaticResource LanguageBrushConverter}}"
-                                             VerticalAlignment="Center"/>
+                                <Grid Margin="12,6" ColumnDefinitions="Auto,*">
+                                    <Rectangle Width="4" Height="24" RadiusX="2" RadiusY="2" Margin="0,0,10,0"
+                                               Fill="{Binding PrimaryLanguage, Converter={StaticResource LanguageBrushConverter}}"
+                                               VerticalAlignment="Center"/>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrongTextBlockStyle}"/>
                                         <TextBlock Text="{Binding Path}" Style="{StaticResource CaptionTextBlockStyle}"
                                                    Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
-                                                   TextTrimming="CharacterEllipsis" MaxWidth="180"/>
+                                                   TextTrimming="CharacterEllipsis" MaxWidth="170"/>
                                     </StackPanel>
                                 </Grid>
                             </DataTemplate>
@@ -101,87 +102,113 @@
                     </ListBox>
 
                     <Grid x:Name="DropZone" Grid.Row="1" Visibility="Collapsed">
-                        <Border Background="{DynamicResource DropHighlightBrush}" CornerRadius="8" Margin="8"/>
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6" Margin="16">
+                        <Border Background="{DynamicResource DropHighlightBrush}" CornerRadius="6" Margin="8"/>
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16">
                             <TextBlock Text="&#xE7C3;" FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                       FontSize="28" HorizontalAlignment="Center" Margin="0,0,0,4"
+                                       FontSize="24" HorizontalAlignment="Center" Margin="0,0,0,6"
                                        Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"/>
-                            <TextBlock Text="Drop repository folder here"
+                            <TextBlock Text="Drop repo here"
                                        Style="{StaticResource CaptionTextBlockStyle}"
                                        Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"
                                        HorizontalAlignment="Center"/>
                         </StackPanel>
                     </Grid>
 
-                    <StackPanel Grid.Row="2" Margin="8" Orientation="Horizontal">
-                        <Button Content="&#xE8E5;" FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                ToolTip="Add repository" Command="{Binding AddRepoCommand}"
-                                Height="28" Width="28" Margin="0,0,4,0" Padding="0"/>
-                        <Button Content="&#xE74D;" FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                ToolTip="Remove selected" Command="{Binding RemoveRepoCommand}"
-                                Height="28" Width="28" Margin="0,0,4,0" Padding="0"/>
-                        <Button Content="&#xE72C;" FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                ToolTip="Refresh" Command="{Binding RefreshCommand}"
-                                Height="28" Width="28" Padding="0"/>
+                    <Border Grid.Row="2" BorderBrush="{DynamicResource DividerStrokeBrush}" BorderThickness="0,0,0,1" Margin="8,4"/>
+                    <StackPanel Grid.Row="3" Margin="8,6" Orientation="Horizontal">
+                        <Button Content="&#xE8E5;" Style="{StaticResource SidebarButton}"
+                                ToolTip="Add repository" Command="{Binding AddRepoCommand}"/>
+                        <Button Content="&#xE74D;" Style="{StaticResource SidebarButton}"
+                                ToolTip="Remove" Command="{Binding RemoveRepoCommand}"/>
+                        <Button Content="&#xE72C;" Style="{StaticResource SidebarButton}"
+                                ToolTip="Refresh" Command="{Binding RefreshCommand}"/>
                     </StackPanel>
                 </Grid>
             </Border>
 
-            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="16">
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
                 <Grid>
                     <Grid x:Name="EmptyState"
                           Visibility="{Binding OnefetchData, Converter={StaticResource NullToVisibilityConverter}}"
-                          HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <StackPanel HorizontalAlignment="Center" Opacity="0.4">
+                          HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,80">
+                        <StackPanel HorizontalAlignment="Center">
                             <TextBlock Text="&#xE946;" FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                       FontSize="48" HorizontalAlignment="Center" Margin="0,0,0,12"
-                                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
-                            <TextBlock Text="Select a repository to view details"
+                                       FontSize="56" HorizontalAlignment="Center" Margin="0,0,0,16"
+                                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" Opacity="0.3"/>
+                            <TextBlock Text="Select a repository to explore"
                                        Style="{StaticResource SubtitleTextBlockStyle}"
                                        Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
-                                       HorizontalAlignment="Center"/>
-                            <TextBlock Text="Drag a folder here or click Add"
+                                       HorizontalAlignment="Center" Opacity="0.5"/>
+                            <TextBlock Text="Drag a folder or click Add to get started"
                                        Style="{StaticResource CaptionTextBlockStyle}"
                                        Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
-                                       HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                                       HorizontalAlignment="Center" Margin="0,8,0,0" Opacity="0.4"/>
                         </StackPanel>
                     </Grid>
 
-                    <StackPanel x:Name="DetailPanel" Visibility="Collapsed">
-                        <TextBlock x:Name="RepoTitle" Style="{StaticResource TitleTextBlockStyle}"
-                                   Margin="0,0,0,2"/>
+                    <StackPanel x:Name="DetailPanel" Visibility="Collapsed" Margin="24,20,24,12">
+                         <TextBlock x:Name="RepoTitle" Style="{StaticResource SubtitleTextBlockStyle}"
+                                    Margin="0,0,0,2"/>
                         <TextBlock x:Name="RepoDesc" Style="{StaticResource BodyTextBlockStyle}"
-                                   Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" Margin="0,0,0,16"
-                                   TextWrapping="Wrap"/>
+                                   Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                                   Margin="0,0,0,8" TextWrapping="Wrap"/>
 
-                        <Grid ColumnDefinitions="*,*" Margin="0,0,0,8">
-                            <Border Style="{StaticResource CardBorder}" Grid.Column="0" Margin="0,0,4,0">
+                        <StackPanel x:Name="LanguageBarSection" Margin="0,0,0,20">
+                            <Grid x:Name="LanguageBarGrid" Height="8" ClipToBounds="True"/>
+                            <ItemsControl x:Name="LanguageBarLabels" Margin="0,6,0,0">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="LabelBorder" CornerRadius="4" Padding="4,2" Margin="0,0,6,4"
+                                                Background="Transparent" Cursor="Hand"
+                                                MouseEnter="LanguageLabel_MouseEnter" MouseLeave="LanguageLabel_MouseLeave">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Rectangle Width="8" Height="8" RadiusX="2" RadiusY="2"
+                                                           Fill="{Binding Brush}" Margin="0,0,4,0"
+                                                           VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                           VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding DisplayPercentage}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                           Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                                                           Margin="3,0,0,0" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="*,*" Margin="0,0,0,12">
+                            <Border Style="{StaticResource CardBorder}" Grid.Column="0" Margin="0,0,6,0">
                                 <StackPanel>
                                     <TextBlock Text="Git Info" Style="{StaticResource SectionHeader}"/>
                                     <ItemsControl x:Name="GitInfoPanel">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Grid Margin="0,0,0,5" ColumnDefinitions="120,*">
+                                                <StackPanel Margin="0,0,0,8">
                                                     <TextBlock Text="{Binding Label}" Style="{StaticResource InfoLabelStyle}"/>
-                                                    <TextBlock Text="{Binding Value}" Style="{StaticResource InfoValueStyle}"
-                                                               Grid.Column="1" TextWrapping="Wrap"/>
-                                                </Grid>
+                                                    <TextBlock Text="{Binding Value}" Style="{StaticResource InfoValueStyle}" TextWrapping="Wrap"/>
+                                                </StackPanel>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </StackPanel>
                             </Border>
 
-                            <Border Style="{StaticResource CardBorder}" Grid.Column="1" Margin="4,0,0,0">
+                            <Border Style="{StaticResource CardBorder}" Grid.Column="1" Margin="6,0,0,0">
                                 <StackPanel>
-                                    <TextBlock Text="Language Distribution" Style="{StaticResource SectionHeader}"/>
+                                    <TextBlock Text="Languages" Style="{StaticResource SectionHeader}"/>
                                     <ItemsControl x:Name="LanguagePanel">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Grid Margin="0,0,0,4" ColumnDefinitions="*,Auto">
+                                                <Grid Margin="0,0,0,6" ColumnDefinitions="*,Auto">
                                                     <StackPanel Orientation="Horizontal">
-                                                        <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2"
-                                                                   Fill="{Binding Brush}" Margin="0,0,6,0"
+                                                        <Rectangle Width="8" Height="8" RadiusX="2" RadiusY="2"
+                                                                   Fill="{Binding Brush}" Margin="0,0,8,0"
                                                                    VerticalAlignment="Center"/>
                                                         <TextBlock Text="{Binding Name}" Style="{StaticResource BodyTextBlockStyle}"
                                                                    VerticalAlignment="Center"/>
@@ -198,23 +225,29 @@
                             </Border>
                         </Grid>
 
-                        <Grid ColumnDefinitions="*,*" Margin="0,0,0,8">
-                            <Border Style="{StaticResource CardBorder}" Grid.Column="0" Margin="0,0,4,0">
+                        <Grid ColumnDefinitions="*,*" Margin="0,0,0,12">
+                            <Border Style="{StaticResource CardBorder}" Grid.Column="0" Margin="0,0,6,0">
                                 <StackPanel>
                                     <TextBlock Text="Top Authors" Style="{StaticResource SectionHeader}"/>
                                     <ItemsControl x:Name="AuthorPanel">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Grid Margin="0,0,0,4" ColumnDefinitions="*,Auto,Auto">
-                                                    <TextBlock Text="{Binding Name}" Style="{StaticResource BodyTextBlockStyle}"
-                                                               TextTrimming="CharacterEllipsis"/>
-                                                    <TextBlock Text="{Binding DisplayCommits}" Grid.Column="1"
+                                                <Grid Margin="0,0,0,6" ColumnDefinitions="Auto,*,Auto,Auto">
+                                                    <Border Width="24" Height="24" CornerRadius="12" Margin="0,0,8,0"
+                                                            Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
+                                                        <TextBlock Text="{Binding Initial}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                   Style="{StaticResource CaptionTextBlockStyle}" FontWeight="Bold"/>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Name}" Grid.Column="1" Style="{StaticResource BodyTextBlockStyle}"
+                                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding DisplayCommits}" Grid.Column="2"
                                                                Style="{StaticResource CaptionTextBlockStyle}"
-                                                               Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" Margin="6,0"/>
-                                                    <TextBlock Text="{Binding DisplayContribution}" Grid.Column="2"
+                                                               Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                                                               Margin="6,0" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding DisplayContribution}" Grid.Column="3"
                                                                Style="{StaticResource CaptionTextBlockStyle}"
                                                                Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"
-                                                               FontWeight="SemiBold"/>
+                                                               FontWeight="SemiBold" VerticalAlignment="Center"/>
                                                 </Grid>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -222,64 +255,43 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border Style="{StaticResource CardBorder}" Grid.Column="1" Margin="4,0,0,0">
+                            <Border Style="{StaticResource CardBorder}" Grid.Column="1" Margin="6,0,0,0">
                                 <StackPanel>
                                     <TextBlock Text="Code Statistics" Style="{StaticResource SectionHeader}"/>
-                                    <Grid Margin="0,0,0,6" ColumnDefinitions="18,*,72,72,72">
+                                    <Grid Margin="0,0,0,8" ColumnDefinitions="20,*,72,72,72">
                                         <TextBlock Text="Language" Grid.Column="1"
                                                    Style="{StaticResource CaptionTextBlockStyle}"
                                                    Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
                                         <TextBlock Text="Code" Grid.Column="2"
                                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                                   Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
-                                                   HorizontalAlignment="Right"/>
+                                                   Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" HorizontalAlignment="Right"/>
                                         <TextBlock Text="Comments" Grid.Column="3"
                                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                                   Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
-                                                   HorizontalAlignment="Right"/>
+                                                   Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" HorizontalAlignment="Right"/>
                                         <TextBlock Text="Blanks" Grid.Column="4"
                                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                                   Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
-                                                   HorizontalAlignment="Right"/>
+                                                   Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" HorizontalAlignment="Right"/>
                                     </Grid>
                                     <ItemsControl x:Name="TokeiPanel">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Grid Margin="0,0,0,3" ColumnDefinitions="18,*,72,72,72">
+                                                <Grid Margin="0,0,0,5" ColumnDefinitions="20,*,72,72,72">
                                                     <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2"
-                                                               Fill="{Binding Brush}"
-                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding Name}" Grid.Column="1"
-                                                               Style="{StaticResource BodyTextBlockStyle}"
-                                                               VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding DisplayCode}" Grid.Column="2"
-                                                               Style="{StaticResource BodyTextBlockStyle}"
-                                                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding DisplayComments}" Grid.Column="3"
-                                                               Style="{StaticResource CaptionTextBlockStyle}"
-                                                               Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
-                                                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding DisplayBlanks}" Grid.Column="4"
-                                                               Style="{StaticResource CaptionTextBlockStyle}"
-                                                               Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
-                                                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                               Fill="{Binding Brush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding Name}" Grid.Column="1" Style="{StaticResource BodyTextBlockStyle}" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding DisplayCode}" Grid.Column="2" Style="{StaticResource BodyStrongTextBlockStyle}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding DisplayComments}" Grid.Column="3" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding DisplayBlanks}" Grid.Column="4" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                                 </Grid>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,6"/>
-                                    <Grid Margin="0,2,0,0" ColumnDefinitions="18,*,72,72,72">
+                                    <Border Height="1" Background="{DynamicResource DividerStrokeBrush}" Margin="0,8"/>
+                                    <Grid Margin="0,2,0,0" ColumnDefinitions="20,*,72,72,72">
                                         <TextBlock Text="Total" Grid.Column="1" Style="{StaticResource BodyStrongTextBlockStyle}"/>
-                                        <TextBlock x:Name="TotalCode" Grid.Column="2"
-                                                   Style="{StaticResource BodyStrongTextBlockStyle}" HorizontalAlignment="Right"/>
-                                        <TextBlock x:Name="TotalComments" Grid.Column="3"
-                                                   Style="{StaticResource BodyTextBlockStyle}"
-                                                   Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
-                                                   HorizontalAlignment="Right"/>
-                                        <TextBlock x:Name="TotalBlanks" Grid.Column="4"
-                                                   Style="{StaticResource BodyTextBlockStyle}"
-                                                   Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
-                                                   HorizontalAlignment="Right"/>
+                                        <TextBlock x:Name="TotalCode" Grid.Column="2" Style="{StaticResource BodyStrongTextBlockStyle}" HorizontalAlignment="Right"/>
+                                        <TextBlock x:Name="TotalComments" Grid.Column="3" Style="{StaticResource BodyTextBlockStyle}" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" HorizontalAlignment="Right"/>
+                                        <TextBlock x:Name="TotalBlanks" Grid.Column="4" Style="{StaticResource BodyTextBlockStyle}" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" HorizontalAlignment="Right"/>
                                     </Grid>
                                 </StackPanel>
                             </Border>
@@ -291,13 +303,14 @@
                                 <ItemsControl x:Name="ChurnPanel">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Grid Margin="0,0,0,3" ColumnDefinitions="*,Auto">
-                                                <TextBlock Text="{Binding FilePath}" Style="{StaticResource BodyTextBlockStyle}"
-                                                           TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Text="{Binding DisplayCommits}" Grid.Column="1"
+                                            <Grid Margin="0,0,0,6" ColumnDefinitions="18,*,Auto">
+                                                <TextBlock Text="&#xE8F1;" FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                                           FontSize="12" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                                                           VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding FilePath}" Grid.Column="1" Style="{StaticResource BodyTextBlockStyle}" TextTrimming="CharacterEllipsis" Margin="4,0,0,0"/>
+                                                <TextBlock Text="{Binding DisplayCommits}" Grid.Column="2"
                                                            Style="{StaticResource CaptionTextBlockStyle}"
-                                                           Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"
-                                                           Margin="8,0,0,0"/>
+                                                           Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" Margin="10,0,0,0"/>
                                             </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
@@ -309,19 +322,21 @@
             </ScrollViewer>
         </Grid>
 
-        <Border Grid.Row="2" Padding="12,6" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0"
-                Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
-            <Grid ColumnDefinitions="Auto,*,Auto">
-                <TextBlock x:Name="LoadingIcon" Text="&#xE912;" FontFamily="{StaticResource SymbolThemeFontFamily}"
-                           FontSize="14" VerticalAlignment="Center" Margin="0,0,6,0"
-                           Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"
-                           Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}"/>
-                <TextBlock Text="{Binding StatusText}" Style="{StaticResource CaptionTextBlockStyle}"
-                           VerticalAlignment="Center" Grid.Column="1"/>
-                <TextBlock Grid.Column="2" Style="{StaticResource CaptionTextBlockStyle}"
-                           Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" VerticalAlignment="Center">
-                    <Run Text="tokei"/><Run Text=" + "/><Run Text="onefetch"/>
+        <Border Grid.Row="1" Padding="16,0" BorderBrush="{DynamicResource DividerStrokeBrush}" BorderThickness="0,1,0,0"
+                Background="{DynamicResource ControlAltBrush}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center"
+                           Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}">
+                    <Run Text="Powered by "/><Run Text="tokei"/><Run Text=" &amp; "/><Run Text="onefetch"/>
                 </TextBlock>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="LoadingIcon" Text="&#xE912;" FontFamily="{StaticResource SymbolThemeFontFamily}"
+                               FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"
+                               Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"
+                               Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}"/>
+                    <TextBlock Text="{Binding StatusText}" Style="{StaticResource CaptionTextBlockStyle}"
+                               VerticalAlignment="Center" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
+                </StackPanel>
             </Grid>
         </Border>
     </Grid>

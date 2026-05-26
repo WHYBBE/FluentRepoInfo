@@ -208,26 +208,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
             OnefetchData = onefetchResult;
             TokeiData = tokeiResult;
 
-            if (onefetchResult?.InfoFields is not null)
-            {
-                var lang = onefetchResult.InfoFields
-                    .OfType<OnefetchLanguagesInfo>()
-                    .FirstOrDefault()?
-                    .LanguagesWithPercentage?
-                    .FirstOrDefault()?
-                    .Language;
-
-                if (lang is not null)
-                {
-                    var idx = Repositories.IndexOf(repo);
-                    if (idx >= 0)
-                    {
-                        Repositories[idx] = repo with { PrimaryLanguage = lang };
-                        SaveRepos();
-                    }
-                }
-            }
-
             StatusText = $"Loaded {repo.Name}";
         }
         catch (Exception ex)
