@@ -1,80 +1,59 @@
-using System.IO;
 using FluentRepoInfo.Models;
 
 namespace FluentRepoInfo.Services;
 
 public sealed class GitInfoService
 {
-    private string? _tokeiPath;
-    private string? _onefetchPath;
+    private readonly ToolPathResolver _resolver;
 
-    public string TokeiPath
+    public GitInfoService(ToolPathResolver resolver)
     {
-        get => _tokeiPath ?? "tokei";
-        set => _tokeiPath = value;
+        _resolver = resolver;
     }
 
-    public string OnefetchPath
-    {
-        get => _onefetchPath ?? "onefetch";
-        set => _onefetchPath = value;
-    }
+    public string TokeiPath => _resolver.ResolveTokeiPath() ?? "tokei";
+    public string OnefetchPath => _resolver.ResolveOnefetchPath() ?? "onefetch";
+    public bool IsReady => _resolver.IsReady;
 
     public async Task<TokeiResult?> GetTokeiAsync(string repoPath, CancellationToken ct = default)
     {
-        var result = await RunProcessAsync(TokeiPath, $"--output json \"{repoPath}\"", ct);
+        var path = _resolver.ResolveTokeiPath();
+        if (path is null) return null;
+
+        var result = await RunProcessAsync(path, $"--output json \"{repoPath}\"", ct);
         if (result.ExitCode != 0 || string.IsNullOrWhiteSpace(result.Output))
             return null;
 
-        try
-        {
-            return TokeiResult.Parse(result.Output);
-        }
-        catch
-        {
-            return null;
-        }
+        try { return TokeiResult.Parse(result.Output); }
+        catch { return null; }
     }
 
     public async Task<OnefetchResult?> GetOnefetchAsync(string repoPath, CancellationToken ct = default)
     {
-        var result = await RunProcessAsync(OnefetchPath, $"--output json \"{repoPath}\"", ct);
+        var path = _resolver.ResolveOnefetchPath();
+        if (path is null) return null;
+
+        var result = await RunProcessAsync(path, $"--output json \"{repoPath}\"", ct);
         if (result.ExitCode != 0 || string.IsNullOrWhiteSpace(result.Output))
             return null;
 
-        try
-        {
-            return OnefetchResult.Parse(result.Output);
-        }
-        catch
-        {
-            return null;
-        }
+        try { return OnefetchResult.Parse(result.Output); }
+        catch { return null; }
     }
 
     public async Task<List<RepositoryItem>> ScanForRepositoriesAsync(string rootPath, CancellationToken ct = default)
     {
         var repos = new List<RepositoryItem>();
+        if (!System.IO.Directory.Exists(rootPath)) return repos;
 
-        if (!Directory.Exists(rootPath))
-            return repos;
-
-        var gitDirs = Directory.GetDirectories(rootPath, ".git", SearchOption.AllDirectories);
+        var gitDirs = System.IO.Directory.GetDirectories(rootPath, ".git", System.IO.SearchOption.AllDirectories);
         foreach (var gitDir in gitDirs)
         {
             ct.ThrowIfCancellationRequested();
-            var repoPath = Path.GetDirectoryName(gitDir)!;
-            var name = Path.GetFileName(repoPath);
-
-            var item = new RepositoryItem
-            {
-                Name = name,
-                Path = repoPath
-            };
-
-            repos.Add(item);
+            var repoPath = System.IO.Path.GetDirectoryName(gitDir)!;
+            var name = System.IO.Path.GetFileName(repoPath);
+            repos.Add(new RepositoryItem { Name = name, Path = repoPath });
         }
-
         return repos;
     }
 
@@ -102,8 +81,6 @@ public sealed class GitInfoService
         process.ErrorDataReceived += (_, e) => { if (e.Data is not null) errorBuilder.AppendLine(e.Data); };
 
         await process.WaitForExitAsync(ct);
-        var output = outputBuilder.ToString();
-        var error = errorBuilder.ToString();
-        return (output, process.ExitCode, error);
+        return (outputBuilder.ToString(), process.ExitCode, errorBuilder.ToString());
     }
 }

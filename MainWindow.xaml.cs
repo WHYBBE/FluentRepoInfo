@@ -15,7 +15,11 @@ public partial class MainWindow : Window
         _vm = new MainViewModel();
         DataContext = _vm;
         _vm.PropertyChanged += ViewModel_PropertyChanged;
+        _vm.SettingsChanged += ViewModel_SettingsChanged;
         InitializeComponent();
+        UpdateToolsReadyUI();
+        if (_vm.ToolsReady && _vm.OnefetchData is null)
+            EmptyState.Visibility = Visibility.Visible;
     }
 
     protected override void OnDragEnter(System.Windows.DragEventArgs e)
@@ -70,6 +74,39 @@ public partial class MainWindow : Window
         {
             case nameof(MainViewModel.OnefetchData): UpdateOnefetchUI(); break;
             case nameof(MainViewModel.TokeiData): UpdateTokeiUI(); break;
+            case nameof(MainViewModel.ToolsReady): UpdateToolsReadyUI(); break;
+        }
+    }
+
+    private void ViewModel_SettingsChanged(object? sender, EventArgs e)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(() => ViewModel_SettingsChanged(sender, e)));
+            return;
+        }
+
+        var settingsWindow = new SettingsWindow(_vm.Settings, _vm.Resolver)
+        {
+            Owner = this
+        };
+        if (settingsWindow.ShowDialog() == true)
+        {
+            _vm.ApplySettings();
+        }
+    }
+
+    private void UpdateToolsReadyUI()
+    {
+        if (!_vm.ToolsReady)
+        {
+            DetailScroll.Visibility = Visibility.Collapsed;
+            EmptyState.Visibility = Visibility.Collapsed;
+            ToolsNotReadyOverlay.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            ToolsNotReadyOverlay.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -78,13 +115,14 @@ public partial class MainWindow : Window
         var data = _vm.OnefetchData;
         if (data?.InfoFields is null)
         {
-            DetailPanel.Visibility = Visibility.Collapsed;
-            EmptyState.Visibility = Visibility.Visible;
+            DetailScroll.Visibility = Visibility.Collapsed;
+            EmptyState.Visibility = _vm.ToolsReady ? Visibility.Visible : Visibility.Collapsed;
             return;
         }
 
-        DetailPanel.Visibility = Visibility.Visible;
+        DetailScroll.Visibility = Visibility.Visible;
         EmptyState.Visibility = Visibility.Collapsed;
+        ToolsNotReadyOverlay.Visibility = Visibility.Collapsed;
 
         string? repoName = null, description = null, headCommit = null, version = null, created = null;
         string? dependencies = null, lastChange = null, repoUrl = null, repoSize = null, license = null;

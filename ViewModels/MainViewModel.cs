@@ -12,6 +12,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
 {
     private readonly GitInfoService _service;
     private readonly RepoStore _store;
+    private readonly ToolPathResolver _resolver;
+    private readonly ToolSettings _settings;
 
     private ObservableCollection<RepositoryItem> _repositories = [];
     private RepositoryItem? _selectedRepository;
@@ -23,16 +25,25 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private List<AuthorDisplayItem> _authors = [];
     private List<ChurnDisplayItem> _churns = [];
     private List<TokeiLanguageDisplayItem> _tokeiLanguages = [];
+    private bool _toolsReady;
+    private string _toolsStatusText = "";
 
     public MainViewModel()
     {
-        _service = new GitInfoService();
+        _settings = ToolSettings.Load();
+        _resolver = new ToolPathResolver(_settings);
+        _service = new GitInfoService(_resolver);
         _store = new RepoStore();
         AddRepoCommand = new RelayCommand(() => AddRepoByDialog());
         RemoveRepoCommand = new RelayCommand(() => RemoveSelectedRepo(), () => SelectedRepository is not null);
-        RefreshCommand = new RelayCommand(() => { if (SelectedRepository is not null) LoadRepoInfoSafe(SelectedRepository); }, () => SelectedRepository is not null);
+        RefreshCommand = new RelayCommand(() => { if (SelectedRepository is not null) LoadRepoInfoSafe(SelectedRepository); }, () => SelectedRepository is not null && ToolsReady);
+        OpenSettingsCommand = new RelayCommand(() => OpenSettings());
+        RefreshToolStatus();
         LoadSavedRepos();
     }
+
+    public ToolSettings Settings => _settings;
+    public ToolPathResolver Resolver => _resolver;
 
     public ObservableCollection<RepositoryItem> Repositories
     {
@@ -98,9 +109,54 @@ public sealed class MainViewModel : INotifyPropertyChanged
         set => SetField(ref _tokeiLanguages, value);
     }
 
+    public bool ToolsReady
+    {
+        get => _toolsReady;
+        set => SetField(ref _toolsReady, value);
+    }
+
+    public string ToolsStatusText
+    {
+        get => _toolsStatusText;
+        set => SetField(ref _toolsStatusText, value);
+    }
+
     public ICommand AddRepoCommand { get; }
     public ICommand RemoveRepoCommand { get; }
     public ICommand RefreshCommand { get; }
+    public ICommand OpenSettingsCommand { get; }
+
+    public event EventHandler? SettingsChanged;
+
+    public void RefreshToolStatus()
+    {
+        ToolsReady = _resolver.IsReady;
+        if (ToolsReady)
+        {
+            ToolsStatusText = "";
+        }
+        else
+        {
+            var missing = new List<string>();
+            if (!_resolver.IsTokeiAvailable) missing.Add("tokei");
+            if (!_resolver.IsOnefetchAvailable) missing.Add("onefetch");
+            ToolsStatusText = $"{string.Join(" & ", missing)} not configured — open Settings";
+        }
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    private void OpenSettings()
+    {
+        SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void ApplySettings()
+    {
+        _resolver.UpdateSettings(_settings);
+        RefreshToolStatus();
+        if (ToolsReady && SelectedRepository is not null)
+            LoadRepoInfoSafe(SelectedRepository);
+    }
 
     private void LoadSavedRepos()
     {
@@ -189,6 +245,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     private async void LoadRepoInfoSafe(RepositoryItem repo)
     {
+        if (!ToolsReady)
+        {
+            StatusText = ToolsStatusText;
+            return;
+        }
+
         try
         {
             IsLoading = true;

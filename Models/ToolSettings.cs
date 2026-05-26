@@ -1,0 +1,39 @@
+using System.IO;
+using System.Text.Json;
+
+namespace FluentRepoInfo.Models;
+
+public sealed class ToolSettings
+{
+    public bool UseEnvVarTokei { get; set; } = true;
+    public string? TokeiPath { get; set; }
+    public bool UseEnvVarOnefetch { get; set; } = true;
+    public string? OnefetchPath { get; set; }
+
+    private static readonly string SettingsPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "FluentRepoInfo", "settings.json");
+
+    public static ToolSettings Load()
+    {
+        try
+        {
+            if (!File.Exists(SettingsPath)) return new ToolSettings();
+            var json = File.ReadAllText(SettingsPath);
+            return JsonSerializer.Deserialize<ToolSettings>(json) ?? new ToolSettings();
+        }
+        catch { return new ToolSettings(); }
+    }
+
+    public void Save()
+    {
+        try
+        {
+            var dir = Path.GetDirectoryName(SettingsPath)!;
+            Directory.CreateDirectory(dir);
+            var json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(SettingsPath, json);
+        }
+        catch { }
+    }
+}

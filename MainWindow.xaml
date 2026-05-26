@@ -50,14 +50,40 @@
         </Style>
 
         <Style x:Key="SidebarButton" TargetType="Button">
-            <Setter Property="Height" Value="32"/>
-            <Setter Property="Width" Value="32"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Width" Value="34"/>
             <Setter Property="Padding" Value="0"/>
-            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="Margin" Value="3,0"/>
             <Setter Property="FontFamily" Value="{StaticResource SymbolThemeFontFamily}"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="BtnBorder" Background="Transparent" CornerRadius="6"
+                                Width="{TemplateBinding Width}" Height="{TemplateBinding Height}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextBlock.FontFamily="{TemplateBinding FontFamily}"
+                                              TextBlock.FontSize="{TemplateBinding FontSize}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="BtnBorder" Property="Background"
+                                        Value="{DynamicResource {x:Static SystemColors.ControlBrushKey}}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="BtnBorder" Property="Opacity" Value="0.6"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.35"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </Window.Resources>
 
@@ -158,14 +184,33 @@
                                 ToolTip="Remove" Command="{Binding RemoveRepoCommand}"/>
                         <Button Content="&#xE72C;" Style="{StaticResource SidebarButton}"
                                 ToolTip="Refresh" Command="{Binding RefreshCommand}"/>
+                        <Button Content="&#xE713;" Style="{StaticResource SidebarButton}"
+                                ToolTip="Settings" Command="{Binding OpenSettingsCommand}"/>
                     </StackPanel>
                 </Grid>
             </Border>
 
-            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
-                <Grid>
+            <Grid Grid.Column="1">
+                    <Grid x:Name="ToolsNotReadyOverlay"
+                          Visibility="{Binding ToolsReady, Converter={StaticResource InverseBoolToVis}}"
+                          HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,80">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="&#xE946;" FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                       FontSize="56" HorizontalAlignment="Center" Margin="0,0,0,16"
+                                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" Opacity="0.3"/>
+                            <TextBlock Text="Tools not configured"
+                                       Style="{StaticResource SubtitleTextBlockStyle}"
+                                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                                       HorizontalAlignment="Center" Opacity="0.5"/>
+                            <TextBlock Text="{Binding ToolsStatusText}"
+                                       Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                                       HorizontalAlignment="Center" Margin="0,8,0,0" Opacity="0.4"/>
+                        </StackPanel>
+                    </Grid>
+
                     <Grid x:Name="EmptyState"
-                          Visibility="{Binding OnefetchData, Converter={StaticResource NullToVisibilityConverter}}"
+                          Visibility="Collapsed"
                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,80">
                         <StackPanel HorizontalAlignment="Center">
                             <TextBlock Text="&#xE946;" FontFamily="{StaticResource SymbolThemeFontFamily}"
@@ -182,7 +227,8 @@
                         </StackPanel>
                     </Grid>
 
-                    <StackPanel x:Name="DetailPanel" Visibility="Collapsed" Margin="24,20,24,12">
+                    <ScrollViewer x:Name="DetailScroll" Visibility="Collapsed">
+                        <StackPanel x:Name="DetailPanel" Margin="24,20,24,12">
                          <TextBlock x:Name="RepoTitle" Style="{StaticResource SubtitleTextBlockStyle}"
                                     Margin="0,0,0,2"/>
                         <TextBlock x:Name="RepoDesc" Style="{StaticResource BodyTextBlockStyle}"
@@ -354,9 +400,9 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
+                    </ScrollViewer>
                 </Grid>
-            </ScrollViewer>
-        </Grid>
+            </Grid>
 
         <Border Grid.Row="1" Padding="16,0" BorderBrush="{DynamicResource DividerStrokeBrush}" BorderThickness="0,1,0,0"
                 Background="{DynamicResource ControlAltBrush}">
