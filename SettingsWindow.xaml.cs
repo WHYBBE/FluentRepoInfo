@@ -33,7 +33,10 @@ public partial class SettingsWindow : Window
         UseEnvVarOnefetch = s.UseEnvVarOnefetch,
         OnefetchPath = s.OnefetchPath,
         Language = s.Language,
-        Theme = s.Theme
+        Theme = s.Theme,
+        UseAutoWorkHours = s.UseAutoWorkHours,
+        WorkStartHour = s.WorkStartHour,
+        WorkEndHour = s.WorkEndHour
     };
 
     private void PopulateCombos()
@@ -69,6 +72,7 @@ public partial class SettingsWindow : Window
         PopulateCombos();
         UpdateTokeiPathEnabled();
         UpdateOnefetchPathEnabled();
+        LoadWorkHoursSettings();
         RefreshVersions();
     }
 
@@ -88,6 +92,10 @@ public partial class SettingsWindow : Window
         OnefetchVersionLabel.Text = loc["VersionLabel"];
         OkBtn.Content = loc["OK"];
         CancelBtn.Content = loc["Cancel"];
+        WorkHoursHeader.Text = loc["Index996"];
+        AutoWorkHoursCheckBox.Content = loc["AutoDetectWorkHours"];
+        WorkStartLabel.Text = loc["WorkStart"];
+        WorkEndLabel.Text = loc["WorkEnd"];
         PopulateCombos();
     }
 
@@ -190,6 +198,74 @@ public partial class SettingsWindow : Window
         RefreshVersions();
     }
 
+    private void LoadWorkHoursSettings()
+    {
+        AutoWorkHoursCheckBox.IsChecked = _settings.UseAutoWorkHours;
+        PopulateWorkHourCombos();
+        UpdateWorkHoursEnabled();
+    }
+
+    private void PopulateWorkHourCombos()
+    {
+        _suppressEvents = true;
+        WorkStartCombo.Items.Clear();
+        WorkEndCombo.Items.Clear();
+        for (double h = 6; h <= 22; h += 0.5)
+        {
+            var label = h == (int)h ? $"{(int)h}:00" : $"{(int)h}:30";
+            WorkStartCombo.Items.Add(new HourItem(label, h));
+            if (h <= 23)
+                WorkEndCombo.Items.Add(new HourItem(label, h));
+        }
+
+        SelectClosestHour(WorkStartCombo, _settings.WorkStartHour);
+        SelectClosestHour(WorkEndCombo, _settings.WorkEndHour);
+        _suppressEvents = false;
+    }
+
+    private static void SelectClosestHour(System.Windows.Controls.ComboBox combo, double target)
+    {
+        var best = 0;
+        var bestDiff = double.MaxValue;
+        for (int i = 0; i < combo.Items.Count; i++)
+        {
+            if (combo.Items[i] is HourItem item)
+            {
+                var diff = Math.Abs(item.Value - target);
+                if (diff < bestDiff) { bestDiff = diff; best = i; }
+            }
+        }
+        combo.SelectedIndex = best;
+    }
+
+    private void UpdateWorkHoursEnabled()
+    {
+        var auto = AutoWorkHoursCheckBox.IsChecked == true;
+        WorkHoursSection.IsEnabled = !auto;
+        WorkHoursSection.Opacity = auto ? 0.6 : 1.0;
+    }
+
+    private void AutoWorkHours_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_suppressEvents) return;
+        _settings.UseAutoWorkHours = AutoWorkHoursCheckBox.IsChecked == true;
+        UpdateWorkHoursEnabled();
+    }
+
+    private void WorkStartCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressEvents) return;
+        if (WorkStartCombo.SelectedItem is HourItem item)
+            _settings.WorkStartHour = item.Value;
+    }
+
+    private void WorkEndCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressEvents) return;
+        if (WorkEndCombo.SelectedItem is HourItem item)
+            _settings.WorkEndHour = item.Value;
+    }
+
     private void Ok_Click(object sender, RoutedEventArgs e)
     {
         _settings.UseEnvVarTokei = TokeiEnvCheckBox.IsChecked == true;
@@ -201,6 +277,12 @@ public partial class SettingsWindow : Window
             _settings.Theme = themeItem.Value;
         if (LangCombo.SelectedItem is LangItem langItem)
             _settings.Language = langItem.Value;
+
+        _settings.UseAutoWorkHours = AutoWorkHoursCheckBox.IsChecked == true;
+        if (WorkStartCombo.SelectedItem is HourItem startItem)
+            _settings.WorkStartHour = startItem.Value;
+        if (WorkEndCombo.SelectedItem is HourItem endItem)
+            _settings.WorkEndHour = endItem.Value;
 
         CopySettings(_settings, _originalSettings);
         _originalSettings.Save();
@@ -224,8 +306,12 @@ public partial class SettingsWindow : Window
         dst.OnefetchPath = src.OnefetchPath;
         dst.Language = src.Language;
         dst.Theme = src.Theme;
+        dst.UseAutoWorkHours = src.UseAutoWorkHours;
+        dst.WorkStartHour = src.WorkStartHour;
+        dst.WorkEndHour = src.WorkEndHour;
     }
 
     private record ThemeItem(string Display, string Value) { public override string ToString() => Display; }
     private record LangItem(string Display, string Value) { public override string ToString() => Display; }
+    private record HourItem(string Display, double Value) { public override string ToString() => Display; }
 }

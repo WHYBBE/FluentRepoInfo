@@ -14,6 +14,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private readonly RepoStore _store;
     private readonly ToolPathResolver _resolver;
     private readonly ToolSettings _settings;
+    private readonly Code996Service _code996Service = new();
 
     private ObservableCollection<RepositoryItem> _repositories = [];
     private RepositoryItem? _selectedRepository;
@@ -25,6 +26,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private List<AuthorDisplayItem> _authors = [];
     private List<ChurnDisplayItem> _churns = [];
     private List<TokeiLanguageDisplayItem> _tokeiLanguages = [];
+    private Code996Result? _code996Data;
     private bool _toolsReady;
     private string _toolsStatusText = "";
 
@@ -108,6 +110,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         get => _tokeiLanguages;
         set => SetField(ref _tokeiLanguages, value);
+    }
+
+    public Code996Result? Code996Data
+    {
+        get => _code996Data;
+        set => SetField(ref _code996Data, value);
     }
 
     public bool ToolsReady
@@ -259,17 +267,22 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
             var onefetchTask = _service.GetOnefetchAsync(repo.Path);
             var tokeiTask = _service.GetTokeiAsync(repo.Path);
+            var code996Task = _code996Service.AnalyzeAsync(repo.Path,
+                _settings.UseAutoWorkHours ? null : _settings.WorkStartHour,
+                _settings.UseAutoWorkHours ? null : _settings.WorkEndHour);
 
-            await Task.WhenAll(onefetchTask, tokeiTask);
+            await Task.WhenAll(onefetchTask, tokeiTask, code996Task);
 
             var onefetchResult = onefetchTask.Result;
             var tokeiResult = tokeiTask.Result;
+            var code996Result = code996Task.Result;
 
             ParseOnefetchData(onefetchResult);
             ParseTokeiData(tokeiResult);
 
             OnefetchData = onefetchResult;
             TokeiData = tokeiResult;
+            Code996Data = code996Result;
 
             StatusText = $"{Loc.Instance["Loaded"]}{repo.Name}";
         }

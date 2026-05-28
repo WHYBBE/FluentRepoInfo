@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:FluentRepoInfo.ViewModels"
         xmlns:local="clr-namespace:FluentRepoInfo"
+        xmlns:charts="clr-namespace:FluentRepoInfo.Controls"
         mc:Ignorable="d"
         Title="FluentRepoInfo"
         Width="1200" Height="720"
@@ -326,57 +327,157 @@
                             </StackPanel>
                         </Border>
 
-                        <Grid ColumnDefinitions="*,*" Margin="0,0,0,12">
-                            <Border Style="{StaticResource CardBorder}" Grid.Column="0" Margin="0,0,6,0">
-                                <StackPanel>
-                                    <TextBlock Text="{local:Loc TopAuthors}" Style="{StaticResource SectionHeader}"/>
-                                    <ItemsControl x:Name="AuthorPanel">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Grid Margin="0,0,0,6" ColumnDefinitions="Auto,*,Auto,Auto">
-                                                    <Border Width="24" Height="24" CornerRadius="12" Margin="0,0,8,0"
-                                                            Background="{DynamicResource AuthorAvatarBrush}">
-                                                        <TextBlock Text="{Binding Initial}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                                   Style="{StaticResource CaptionTextBlockStyle}" FontWeight="Bold"/>
-                                                    </Border>
-                                                    <TextBlock Text="{Binding Name}" Grid.Column="1" Style="{StaticResource BodyTextBlockStyle}"
-                                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding DisplayCommits}" Grid.Column="2"
-                                                               Style="{StaticResource CaptionTextBlockStyle}"
-                                                               Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
-                                                               Margin="6,0" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding DisplayContribution}" Grid.Column="3"
-                                                               Style="{StaticResource BodyStrongTextBlockStyle}"
-                                                               Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"
-                                                               VerticalAlignment="Center"/>
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Border>
+                         <Grid ColumnDefinitions="*,*" Margin="0,0,0,8">
+                             <Border Style="{StaticResource CardBorder}" Grid.Column="0" Margin="0,0,4,0">
+                                 <StackPanel>
+                                     <TextBlock Text="{local:Loc TopAuthors}" Style="{StaticResource SectionHeader}"/>
+                                     <ItemsControl x:Name="AuthorPanel">
+                                         <ItemsControl.ItemTemplate>
+                                             <DataTemplate>
+                                                 <Grid Margin="0,0,0,6" ColumnDefinitions="Auto,*,Auto,Auto">
+                                                     <Border Width="24" Height="24" CornerRadius="12" Margin="0,0,8,0"
+                                                             Background="{DynamicResource AuthorAvatarBrush}">
+                                                         <TextBlock Text="{Binding Initial}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                    Style="{StaticResource CaptionTextBlockStyle}" FontWeight="Bold"/>
+                                                     </Border>
+                                                     <TextBlock Text="{Binding Name}" Grid.Column="1" Style="{StaticResource BodyTextBlockStyle}"
+                                                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                     <TextBlock Text="{Binding DisplayCommits}" Grid.Column="2"
+                                                                Style="{StaticResource CaptionTextBlockStyle}"
+                                                                Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                                                                Margin="6,0" VerticalAlignment="Center"/>
+                                                     <TextBlock Text="{Binding DisplayContribution}" Grid.Column="3"
+                                                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                                                Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"
+                                                                VerticalAlignment="Center"/>
+                                                 </Grid>
+                                             </DataTemplate>
+                                         </ItemsControl.ItemTemplate>
+                                     </ItemsControl>
+                                 </StackPanel>
+                             </Border>
 
-                            <Border Style="{StaticResource CardBorder}" Grid.Column="1" Margin="6,0,0,0">
-                                <StackPanel>
-                                    <TextBlock Text="{local:Loc MostChangedFiles}" Style="{StaticResource SectionHeader}"/>
-                                    <ItemsControl x:Name="ChurnPanel">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Grid Margin="0,0,0,6" ColumnDefinitions="18,*,Auto">
-                                                    <TextBlock Text="&#xE8F1;" FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                                               FontSize="12" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
-                                                               VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding FilePath}" Grid.Column="1" Style="{StaticResource BodyTextBlockStyle}" TextTrimming="CharacterEllipsis" Margin="4,0,0,0"/>
-                                                    <TextBlock Text="{Binding DisplayCommits}" Grid.Column="2"
-                                                               Style="{StaticResource BodyStrongTextBlockStyle}"
-                                                               Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" Margin="10,0,0,0"/>
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Border>
-                        </Grid>
+                             <Border Style="{StaticResource CardBorder}" Grid.Column="1" Margin="4,0,0,0">
+                                 <StackPanel>
+                                     <TextBlock Text="{local:Loc MostChangedFiles}" Style="{StaticResource SectionHeader}"/>
+                                     <ItemsControl x:Name="ChurnPanel">
+                                         <ItemsControl.ItemTemplate>
+                                             <DataTemplate>
+                                                 <Grid Margin="0,0,0,6" ColumnDefinitions="18,*,Auto">
+                                                     <TextBlock Text="&#xE8F1;" FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                                                FontSize="12" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                                                                VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                                     <TextBlock Text="{Binding FilePath}" Grid.Column="1" Style="{StaticResource BodyTextBlockStyle}" TextTrimming="CharacterEllipsis" Margin="4,0,0,0"/>
+                                                     <TextBlock Text="{Binding DisplayCommits}" Grid.Column="2"
+                                                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                                                Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" Margin="10,0,0,0"/>
+                                                 </Grid>
+                                             </DataTemplate>
+                                         </ItemsControl.ItemTemplate>
+                                     </ItemsControl>
+                                 </StackPanel>
+                             </Border>
+                         </Grid>
+
+                         <Border x:Name="Code996Card" Style="{StaticResource CardBorder}" Visibility="Collapsed">
+                             <StackPanel>
+                                 <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+                                     <StackPanel Grid.Column="0">
+                                         <TextBlock Text="{local:Loc Index996}" Style="{StaticResource SectionHeader}"/>
+                                     </StackPanel>
+                                     <Border x:Name="Index996Badge" CornerRadius="8" Padding="14,6" VerticalAlignment="Center"
+                                             Background="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}">
+                                         <TextBlock x:Name="Index996Value" Style="{StaticResource SubtitleTextBlockStyle}"
+                                                    Foreground="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"
+                                                    FontWeight="Bold"/>
+                                     </Border>
+                                 </Grid>
+                                 <TextBlock x:Name="Index996Desc" Style="{StaticResource BodyTextBlockStyle}"
+                                            Foreground="{DynamicResource SubtleTextBrush}" Margin="0,0,0,10" TextWrapping="Wrap"/>
+
+                                 <Grid ColumnDefinitions="*,*,Auto" Margin="0,0,0,8">
+                                     <StackPanel Grid.Column="0">
+                                         <TextBlock Text="{local:Loc OvertimeRatio}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                    Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
+                                         <TextBlock x:Name="OvertimeRatioValue" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                                     </StackPanel>
+                                     <StackPanel Grid.Column="1">
+                                         <TextBlock Text="{local:Loc WorkSchedule}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                    Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
+                                         <TextBlock x:Name="WorkScheduleValue" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                                     </StackPanel>
+                                     <StackPanel Grid.Column="2">
+                                         <TextBlock Text="{local:Loc Confidence}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                    Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
+                                         <TextBlock x:Name="ConfidenceValue" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                                     </StackPanel>
+                                 </Grid>
+
+                                 <Grid Margin="0,0,0,8" ColumnDefinitions="*,*,*,*">
+                                     <StackPanel Grid.Column="0" HorizontalAlignment="Center">
+                                         <TextBlock Text="{local:Loc Evening}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                    Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" HorizontalAlignment="Center"/>
+                                         <TextBlock x:Name="EveningValue" Style="{StaticResource BodyStrongTextBlockStyle}" HorizontalAlignment="Center"/>
+                                     </StackPanel>
+                                     <StackPanel Grid.Column="1" HorizontalAlignment="Center">
+                                         <TextBlock Text="{local:Loc LateNightLabel}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                    Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" HorizontalAlignment="Center"/>
+                                         <TextBlock x:Name="LateNightValue" Style="{StaticResource BodyStrongTextBlockStyle}" HorizontalAlignment="Center"/>
+                                     </StackPanel>
+                                     <StackPanel Grid.Column="2" HorizontalAlignment="Center">
+                                         <TextBlock Text="{local:Loc Midnight}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                    Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" HorizontalAlignment="Center"/>
+                                         <TextBlock x:Name="MidnightValue" Style="{StaticResource BodyStrongTextBlockStyle}" HorizontalAlignment="Center"/>
+                                     </StackPanel>
+                                     <StackPanel Grid.Column="3" HorizontalAlignment="Center">
+                                         <TextBlock Text="{local:Loc Dawn}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                    Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" HorizontalAlignment="Center"/>
+                                         <TextBlock x:Name="DawnValue" Style="{StaticResource BodyStrongTextBlockStyle}" HorizontalAlignment="Center"/>
+                                     </StackPanel>
+                                 </Grid>
+
+                                 <Border Height="1" Background="{DynamicResource DividerStrokeBrush}" Margin="0,4,0,10"/>
+
+                                 <TextBlock Text="{local:Loc OvertimeAnalysis}" Style="{StaticResource CaptionTextBlockStyle}"
+                                            Foreground="{DynamicResource SubtleTextBrush}" Margin="0,0,0,6"/>
+                                 <Grid ColumnDefinitions="*,*" Margin="0,0,0,8">
+                                     <Border Grid.Column="0" CornerRadius="6" Padding="12,8" Margin="0,0,4,0"
+                                             Background="{DynamicResource ControlAltBrush}">
+                                         <StackPanel>
+                                             <TextBlock Text="{local:Loc HourDistribution}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                        Foreground="{DynamicResource SubtleTextBrush}" Margin="0,0,0,6"/>
+                                             <charts:BarChart x:Name="HourBarChart" Height="120" BarColor="#609CFF" HighlightColor="#FF8C3C"/>
+                                         </StackPanel>
+                                     </Border>
+                                     <Border Grid.Column="1" CornerRadius="6" Padding="12,8" Margin="4,0,0,0"
+                                             Background="{DynamicResource ControlAltBrush}">
+                                         <StackPanel>
+                                             <TextBlock Text="{local:Loc DayDistribution}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                        Foreground="{DynamicResource SubtleTextBrush}" Margin="0,0,0,6"/>
+                                             <charts:BarChart x:Name="DayBarChart" Height="120" BarColor="#609CFF" HighlightColor="#C8C8C8"/>
+                                         </StackPanel>
+                                     </Border>
+                                 </Grid>
+                                 <Grid ColumnDefinitions="*,*">
+                                     <Border Grid.Column="0" CornerRadius="6" Padding="12,8" Margin="0,0,4,0"
+                                             Background="{DynamicResource ControlAltBrush}">
+                                         <StackPanel>
+                                             <TextBlock Text="{local:Loc WorkOvertimeRatio}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                        Foreground="{DynamicResource SubtleTextBrush}" Margin="0,0,0,6"/>
+                                             <charts:PieChart x:Name="HourPieChart" Height="120"/>
+                                         </StackPanel>
+                                     </Border>
+                                     <Border Grid.Column="1" CornerRadius="6" Padding="12,8" Margin="4,0,0,0"
+                                             Background="{DynamicResource ControlAltBrush}">
+                                         <StackPanel>
+                                             <TextBlock Text="{local:Loc WeekdayWeekendRatio}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                        Foreground="{DynamicResource SubtleTextBrush}" Margin="0,0,0,6"/>
+                                             <charts:PieChart x:Name="WeekPieChart" Height="120"/>
+                                         </StackPanel>
+                                     </Border>
+                                 </Grid>
+                             </StackPanel>
+                         </Border>
                     </StackPanel>
                     </ScrollViewer>
                 </Grid>

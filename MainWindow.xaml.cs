@@ -2,6 +2,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using FluentRepoInfo.Helpers;
+using FluentRepoInfo.Models;
 using FluentRepoInfo.Services;
 using FluentRepoInfo.ViewModels;
 
@@ -88,6 +89,7 @@ public partial class MainWindow : Window
         {
             case nameof(MainViewModel.OnefetchData): UpdateOnefetchUI(); break;
             case nameof(MainViewModel.TokeiData): UpdateTokeiUI(); break;
+            case nameof(MainViewModel.Code996Data): UpdateCode996UI(); break;
             case nameof(MainViewModel.ToolsReady): UpdateToolsReadyUI(); break;
         }
     }
@@ -298,6 +300,71 @@ public partial class MainWindow : Window
             TotalComments.Text = total.Comments.ToString("N0");
             TotalBlanks.Text = total.Blanks.ToString("N0");
         }
+    }
+
+    private void UpdateCode996UI()
+    {
+        var data = _vm.Code996Data;
+        if (data is null)
+        {
+            Code996Card.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        Code996Card.Visibility = Visibility.Visible;
+        var loc = Loc.Instance;
+        var isZh = loc.Current == AppLanguage.ZH;
+
+        Index996Value.Text = data.Index996.ToString();
+
+        var badgeBrush = Index996Color(data.Index996);
+        Index996Badge.Background = new System.Windows.Media.SolidColorBrush(badgeBrush);
+
+        var descKey = data.DescriptionKey;
+        Index996Desc.Text = Index996Descriptions.GetLabel(descKey, isZh);
+
+        OvertimeRatioValue.Text = $"{data.OvertimeRatio:F0}%";
+
+        var startH = data.WorkTime?.StartHour ?? 9;
+        var endH = data.WorkTime?.EndHour ?? 18;
+        WorkScheduleValue.Text = $"{(int)startH}-{(int)endH}";
+
+        ConfidenceValue.Text = data.WorkTime is not null
+            ? $"{data.WorkTime.Confidence:F0}%"
+            : "—";
+
+        EveningValue.Text = data.LateNight.EveningCommits.ToString();
+        LateNightValue.Text = data.LateNight.LateNightCommits.ToString();
+        MidnightValue.Text = data.LateNight.MidnightCommits.ToString();
+        DawnValue.Text = data.LateNight.DawnCommits.ToString();
+
+        HourBarChart.Data = data.HourData;
+        HourBarChart.SetWorkTime(data.WorkTime);
+        DayBarChart.Data = data.DayData;
+
+        HourPieChart.WorkCount = data.WorkHourPie.WorkCount;
+        HourPieChart.OvertimeCount = data.WorkHourPie.OvertimeCount;
+        HourPieChart.WorkLabel = loc["Work"];
+        HourPieChart.OvertimeLabel = loc["Overtime"];
+
+        WeekPieChart.WorkCount = data.WorkWeekPie.WorkCount;
+        WeekPieChart.OvertimeCount = data.WorkWeekPie.OvertimeCount;
+        WeekPieChart.WorkLabel = loc["Weekday"];
+        WeekPieChart.OvertimeLabel = loc["Weekend"];
+    }
+
+    private static System.Windows.Media.Color Index996Color(int index)
+    {
+        return index switch
+        {
+            <= 0 => System.Windows.Media.Color.FromRgb(76, 175, 80),
+            <= 21 => System.Windows.Media.Color.FromRgb(139, 195, 74),
+            <= 48 => System.Windows.Media.Color.FromRgb(255, 193, 7),
+            <= 63 => System.Windows.Media.Color.FromRgb(255, 152, 0),
+            <= 100 => System.Windows.Media.Color.FromRgb(244, 67, 54),
+            <= 130 => System.Windows.Media.Color.FromRgb(183, 28, 28),
+            _ => System.Windows.Media.Color.FromRgb(136, 14, 79)
+        };
     }
 
     private void LanguageBarSegment_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)

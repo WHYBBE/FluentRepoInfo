@@ -12,6 +12,9 @@ public sealed class ToolSettings
     public string? OnefetchPath { get; set; }
     public string Language { get; set; } = "EN";
     public string Theme { get; set; } = "System";
+    public bool UseAutoWorkHours { get; set; } = true;
+    public double WorkStartHour { get; set; } = 9.0;
+    public double WorkEndHour { get; set; } = 18.0;
 
     private static readonly string SettingsPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
