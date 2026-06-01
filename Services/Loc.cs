@@ -134,6 +134,7 @@ public sealed class Loc : INotifyPropertyChanged
         ["LineChangesHeatmap"] = ["Line Changes Heatmap", "行变更热力图"],
         ["ShowCommitHeatmap"] = ["Show commit heatmap", "显示提交热力图"],
         ["ShowLineChangesHeatmap"] = ["Show line changes heatmap", "显示行变更热力图"],
+        ["Show996Index"] = ["Show 996 index", "显示 996 指数"],
         ["WeeksLabel"] = [" weeks", " 周"],
         ["CommitsIn"] = [" commits in ", " 次提交于 "],
         ["LinesIn"] = [" lines in ", " 行变更于 "],

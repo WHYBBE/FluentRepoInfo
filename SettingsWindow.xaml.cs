@@ -38,7 +38,8 @@ public partial class SettingsWindow : Window
         WorkStartHour = s.WorkStartHour,
         WorkEndHour = s.WorkEndHour,
         ShowCommitsHeatmap = s.ShowCommitsHeatmap,
-        ShowLineChangesHeatmap = s.ShowLineChangesHeatmap
+        ShowLineChangesHeatmap = s.ShowLineChangesHeatmap,
+        Show996Index = s.Show996Index
     };
 
     private void PopulateCombos()
@@ -96,6 +97,7 @@ public partial class SettingsWindow : Window
         OkBtn.Content = loc["OK"];
         CancelBtn.Content = loc["Cancel"];
         WorkHoursHeader.Text = loc["Index996"];
+        Show996IndexCheckBox.Content = loc["Show996Index"];
         AutoWorkHoursCheckBox.Content = loc["AutoDetectWorkHours"];
         WorkStartLabel.Text = loc["WorkStart"];
         WorkEndLabel.Text = loc["WorkEnd"];
@@ -206,8 +208,11 @@ public partial class SettingsWindow : Window
 
     private void LoadWorkHoursSettings()
     {
+        _suppressEvents = true;
+        Show996IndexCheckBox.IsChecked = _settings.Show996Index;
         AutoWorkHoursCheckBox.IsChecked = _settings.UseAutoWorkHours;
         PopulateWorkHourCombos();
+        _suppressEvents = false;
         UpdateWorkHoursEnabled();
     }
 
@@ -246,9 +251,19 @@ public partial class SettingsWindow : Window
 
     private void UpdateWorkHoursEnabled()
     {
+        var enabled = Show996IndexCheckBox.IsChecked == true;
         var auto = AutoWorkHoursCheckBox.IsChecked == true;
-        WorkHoursSection.IsEnabled = !auto;
-        WorkHoursSection.Opacity = auto ? 0.6 : 1.0;
+        WorkHoursDetailSection.IsEnabled = enabled && !auto;
+        WorkHoursDetailSection.Opacity = (enabled && !auto) ? 1.0 : 0.6;
+        AutoWorkHoursCheckBox.IsEnabled = enabled;
+        AutoWorkHoursCheckBox.Opacity = enabled ? 1.0 : 0.6;
+    }
+
+    private void Show996Index_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_suppressEvents) return;
+        _settings.Show996Index = Show996IndexCheckBox.IsChecked == true;
+        UpdateWorkHoursEnabled();
     }
 
     private void AutoWorkHours_Changed(object sender, RoutedEventArgs e)
@@ -300,6 +315,7 @@ public partial class SettingsWindow : Window
             _settings.Language = langItem.Value;
 
         _settings.UseAutoWorkHours = AutoWorkHoursCheckBox.IsChecked == true;
+        _settings.Show996Index = Show996IndexCheckBox.IsChecked == true;
         if (WorkStartCombo.SelectedItem is HourItem startItem)
             _settings.WorkStartHour = startItem.Value;
         if (WorkEndCombo.SelectedItem is HourItem endItem)
@@ -335,6 +351,7 @@ public partial class SettingsWindow : Window
         dst.WorkEndHour = src.WorkEndHour;
         dst.ShowCommitsHeatmap = src.ShowCommitsHeatmap;
         dst.ShowLineChangesHeatmap = src.ShowLineChangesHeatmap;
+        dst.Show996Index = src.Show996Index;
     }
 
     private record ThemeItem(string Display, string Value) { public override string ToString() => Display; }

@@ -103,7 +103,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public List<ChurnDisplayItem> ChurnDisplayItems { get => _churnDisplayItems; set => SetField(ref _churnDisplayItems, value); }
 
     public Code996Result? Code996Data { get => _code996Data; set => SetField(ref _code996Data, value); }
-    public bool HasCode996Data => Code996Data is not null;
+    public bool Show996Index => _settings.Show996Index;
+    public bool HasCode996Data => Code996Data is not null && Show996Index;
     public string Index996Text { get => _index996Text; set => SetField(ref _index996Text, value); }
     public System.Windows.Media.Brush Index996Brush { get => _index996Brush; set => SetField(ref _index996Brush, value); }
     public string Index996Desc { get => _index996Desc; set => SetField(ref _index996Desc, value); }
@@ -184,8 +185,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         _resolver.UpdateSettings(_settings);
         RefreshToolStatus();
+        OnPropertyChanged(nameof(Show996Index));
         OnPropertyChanged(nameof(ShowCommitsHeatmap));
         OnPropertyChanged(nameof(ShowLineChangesHeatmap));
+        OnPropertyChanged(nameof(HasCode996Data));
         OnPropertyChanged(nameof(HasCommitsHeatmap));
         OnPropertyChanged(nameof(HasLineChangesHeatmap));
     }
@@ -276,9 +279,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
             var onefetchTask = _service.GetOnefetchAsync(repo.Path);
             var tokeiTask = _service.GetTokeiAsync(repo.Path);
-            var code996Task = _code996Service.AnalyzeAsync(repo.Path,
+            var need996 = Show996Index;
+            var code996Task = need996 ? _code996Service.AnalyzeAsync(repo.Path,
                 _settings.UseAutoWorkHours ? null : _settings.WorkStartHour,
-                _settings.UseAutoWorkHours ? null : _settings.WorkEndHour);
+                _settings.UseAutoWorkHours ? null : _settings.WorkEndHour) : Task.FromResult<Code996Result?>(null);
             var needHeatmap = ShowCommitsHeatmap || ShowLineChangesHeatmap;
             var heatmapTask = needHeatmap ? _heatmapService.AnalyzeAsync(repo.Path) : Task.FromResult<HeatmapResult?>(null);
 
@@ -286,7 +290,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
             ApplyOnefetchDisplay(onefetchTask.Result);
             ApplyTokeiDisplay(tokeiTask.Result);
-            ApplyCode996Display(code996Task.Result);
+            if (need996) ApplyCode996Display(code996Task.Result);
+            else ClearCode996Data();
             if (needHeatmap) ApplyHeatmapDisplay(heatmapTask.Result);
             else ClearHeatmapData();
 
@@ -406,7 +411,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Code996Data = data;
         OnPropertyChanged(nameof(HasCode996Data));
         if (data is null) return;
-
         var loc = Loc.Instance;
         var isZh = loc.Current == AppLanguage.ZH;
 
@@ -433,6 +437,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(HeatmapMaxLineChanges));
         OnPropertyChanged(nameof(HeatmapSummaryText));
         OnPropertyChanged(nameof(HeatmapLineChangesSummaryText));
+    }
+
+    private void ClearCode996Data()
+    {
+        Code996Data = null;
+        OnPropertyChanged(nameof(HasCode996Data));
     }
 
     private void ClearHeatmapData()

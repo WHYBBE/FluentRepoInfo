@@ -43,18 +43,22 @@
                 <Border Style="{StaticResource ToolSection}">
                     <StackPanel>
                         <TextBlock x:Name="WorkHoursHeader" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,0,0,10"/>
-                        <CheckBox x:Name="AutoWorkHoursCheckBox" Margin="0,0,0,8"
-                                  Checked="AutoWorkHours_Changed" Unchecked="AutoWorkHours_Changed"/>
-                        <Grid x:Name="WorkHoursSection" ColumnDefinitions="Auto,*,Auto,*" Margin="0,0,0,0">
-                            <TextBlock x:Name="WorkStartLabel" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0"
-                                       Style="{StaticResource BodyTextBlockStyle}"/>
-                            <ComboBox x:Name="WorkStartCombo" Grid.Column="1" Margin="0,0,16,0"
-                                      SelectionChanged="WorkStartCombo_SelectionChanged"/>
-                            <TextBlock x:Name="WorkEndLabel" Grid.Column="2" VerticalAlignment="Center" Margin="0,0,8,0"
-                                       Style="{StaticResource BodyTextBlockStyle}"/>
-                            <ComboBox x:Name="WorkEndCombo" Grid.Column="3"
-                                      SelectionChanged="WorkEndCombo_SelectionChanged"/>
-                        </Grid>
+                        <CheckBox x:Name="Show996IndexCheckBox" IsThreeState="False" Margin="0,0,0,8"
+                                  Checked="Show996Index_Changed" Unchecked="Show996Index_Changed"/>
+                        <StackPanel x:Name="WorkHoursDetailSection">
+                            <CheckBox x:Name="AutoWorkHoursCheckBox" Margin="0,0,0,8"
+                                      Checked="AutoWorkHours_Changed" Unchecked="AutoWorkHours_Changed"/>
+                            <Grid x:Name="WorkHoursSection" ColumnDefinitions="Auto,*,Auto,*" Margin="0,0,0,0">
+                                <TextBlock x:Name="WorkStartLabel" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0"
+                                           Style="{StaticResource BodyTextBlockStyle}"/>
+                                <ComboBox x:Name="WorkStartCombo" Grid.Column="1" Margin="0,0,16,0"
+                                          SelectionChanged="WorkStartCombo_SelectionChanged"/>
+                                <TextBlock x:Name="WorkEndLabel" Grid.Column="2" VerticalAlignment="Center" Margin="0,0,8,0"
+                                           Style="{StaticResource BodyTextBlockStyle}"/>
+                                <ComboBox x:Name="WorkEndCombo" Grid.Column="3"
+                                          SelectionChanged="WorkEndCombo_SelectionChanged"/>
+                            </Grid>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 

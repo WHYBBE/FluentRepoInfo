@@ -17,6 +17,7 @@ public sealed class ToolSettings
     public double WorkEndHour { get; set; } = 18.0;
     public bool ShowCommitsHeatmap { get; set; } = true;
     public bool ShowLineChangesHeatmap { get; set; } = true;
+    public bool Show996Index { get; set; } = true;
 
     private static readonly string SettingsPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
