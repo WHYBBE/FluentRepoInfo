@@ -279,14 +279,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
             var code996Task = _code996Service.AnalyzeAsync(repo.Path,
                 _settings.UseAutoWorkHours ? null : _settings.WorkStartHour,
                 _settings.UseAutoWorkHours ? null : _settings.WorkEndHour);
-            var heatmapTask = _heatmapService.AnalyzeAsync(repo.Path);
+            var needHeatmap = ShowCommitsHeatmap || ShowLineChangesHeatmap;
+            var heatmapTask = needHeatmap ? _heatmapService.AnalyzeAsync(repo.Path) : Task.FromResult<HeatmapResult?>(null);
 
             await Task.WhenAll(onefetchTask, tokeiTask, code996Task, heatmapTask);
 
             ApplyOnefetchDisplay(onefetchTask.Result);
             ApplyTokeiDisplay(tokeiTask.Result);
             ApplyCode996Display(code996Task.Result);
-            ApplyHeatmapDisplay(heatmapTask.Result);
+            if (needHeatmap) ApplyHeatmapDisplay(heatmapTask.Result);
+            else ClearHeatmapData();
 
             HasData = onefetchTask.Result?.InfoFields is not null;
             OnPropertyChanged(nameof(IsEmptyState));
@@ -431,6 +433,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(HeatmapMaxLineChanges));
         OnPropertyChanged(nameof(HeatmapSummaryText));
         OnPropertyChanged(nameof(HeatmapLineChangesSummaryText));
+    }
+
+    private void ClearHeatmapData()
+    {
+        HeatmapData = null;
+        OnPropertyChanged(nameof(HasHeatmapData));
+        OnPropertyChanged(nameof(HasCommitsHeatmap));
+        OnPropertyChanged(nameof(HasLineChangesHeatmap));
     }
 
     private static System.Windows.Media.Color Index996Color(int index) => index switch
