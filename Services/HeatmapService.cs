@@ -21,6 +21,9 @@ public sealed class HeatmapService
         var totalDeleted = 0;
 
         var dateIndex = 0;
+        while (dateIndex < commits.Count && commits[dateIndex].Date < startSunday)
+            dateIndex++;
+
         var d = startSunday;
         var weekIdx = 0;
 
