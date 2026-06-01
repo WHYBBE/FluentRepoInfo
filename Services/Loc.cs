@@ -129,6 +129,14 @@ public sealed class Loc : INotifyPropertyChanged
         ["AutoDetectWorkHours"] = ["Auto-detect work hours", "自动检测工作时间"],
         ["WorkStart"] = ["Start", "上班"],
         ["WorkEnd"] = ["End", "下班"],
+        ["ContributionHeatmap"] = ["Contribution Heatmap", "贡献热力图"],
+        ["CommitHeatmap"] = ["Commit Heatmap", "提交热力图"],
+        ["LineChangesHeatmap"] = ["Line Changes Heatmap", "行变更热力图"],
+        ["ShowCommitHeatmap"] = ["Show commit heatmap", "显示提交热力图"],
+        ["ShowLineChangesHeatmap"] = ["Show line changes heatmap", "显示行变更热力图"],
+        ["WeeksLabel"] = [" weeks", " 周"],
+        ["CommitsIn"] = [" commits in ", " 次提交于 "],
+        ["LinesIn"] = [" lines in ", " 行变更于 "],
     };
 
     public string this[string key] => Get(key);

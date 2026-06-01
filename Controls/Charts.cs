@@ -242,6 +242,183 @@ public sealed class PieChart : WControl
         new FrameworkPropertyMetadata(typeof(PieChart)));
 }
 
+public sealed class HeatmapChart : WControl
+{
+    public static readonly DependencyProperty CellsProperty =
+        DependencyProperty.Register(nameof(Cells), typeof(List<HeatmapDayCell>), typeof(HeatmapChart),
+            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty ModeProperty =
+        DependencyProperty.Register(nameof(Mode), typeof(HeatmapMode), typeof(HeatmapChart),
+            new FrameworkPropertyMetadata(HeatmapMode.Commits, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty MaxValueProperty =
+        DependencyProperty.Register(nameof(MaxValue), typeof(int), typeof(HeatmapChart),
+            new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public List<HeatmapDayCell>? Cells
+    {
+        get => (List<HeatmapDayCell>?)GetValue(CellsProperty);
+        set => SetValue(CellsProperty, value);
+    }
+
+    public HeatmapMode Mode
+    {
+        get => (HeatmapMode)GetValue(ModeProperty);
+        set => SetValue(ModeProperty, value);
+    }
+
+    public int MaxValue
+    {
+        get => (int)GetValue(MaxValueProperty);
+        set => SetValue(MaxValueProperty, value);
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        base.OnRender(dc);
+        var cells = Cells;
+        if (cells is null || cells.Count == 0) return;
+
+        var w = RenderSize.Width;
+        var h = RenderSize.Height;
+        if (w < 80 || h < 40) return;
+
+        var isDark = App.IsDarkMode;
+        var maxVal = Math.Max(MaxValue, 1);
+        var typeface = new Typeface("Segoe UI");
+
+        var dayLabelW = 28.0;
+        var monthLabelH = 16.0;
+        var cellSize = 11.0;
+        var cellGap = 2.0;
+        var cellStep = cellSize + cellGap;
+
+        var totalWeeks = cells.Max(c => c.WeekIndex) + 1;
+        var gridW = totalWeeks * cellStep;
+        var gridH = 7 * cellStep;
+
+        var availW = w - dayLabelW - 8;
+        var availH = h - monthLabelH - 4;
+        if (availW < gridW || availH < gridH)
+        {
+            cellSize = Math.Min((availW - (totalWeeks - 1) * cellGap) / totalWeeks,
+                                (availH - 6 * cellGap) / 7);
+            if (cellSize < 4) cellSize = 4;
+            cellStep = cellSize + cellGap;
+            gridW = totalWeeks * cellStep;
+            gridH = 7 * cellStep;
+        }
+
+        var offsetX = dayLabelW;
+        var offsetY = monthLabelH;
+
+        var emptyBrush = isDark
+            ? new SolidColorBrush(WColor.FromArgb(28, 200, 200, 200))
+            : new SolidColorBrush(WColor.FromArgb(22, 0, 0, 0));
+
+        var labelBrush = isDark
+            ? new SolidColorBrush(WColor.FromArgb(160, 200, 200, 200))
+            : new SolidColorBrush(WColor.FromArgb(160, 80, 80, 80));
+
+        var dayLabels = new[] { "", "Mon", "", "Wed", "", "Fri", "" };
+        for (int row = 0; row < 7; row++)
+        {
+            if (string.IsNullOrEmpty(dayLabels[row])) continue;
+            var ft = new FormattedText(dayLabels[row],
+                System.Globalization.CultureInfo.CurrentCulture,
+                System.Windows.FlowDirection.LeftToRight, typeface, 9, labelBrush, 1.0);
+            dc.DrawText(ft, new WPoint(offsetX - ft.Width - 4,
+                offsetY + row * cellStep + (cellSize - ft.Height) / 2));
+        }
+
+        var months = new[] { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+        var drawnMonths = new HashSet<int>();
+        var yearStart = cells[0].Date;
+
+        foreach (var cell in cells)
+        {
+            var month = cell.Date.Month;
+            if (!drawnMonths.Contains(month) && cell.DayOfWeekIndex == 0)
+            {
+                drawnMonths.Add(month);
+                var ft = new FormattedText(months[month - 1],
+                    System.Globalization.CultureInfo.CurrentCulture,
+                    System.Windows.FlowDirection.LeftToRight, typeface, 9, labelBrush, 1.0);
+                dc.DrawText(ft, new WPoint(offsetX + cell.WeekIndex * cellStep,
+                    offsetY - ft.Height - 2));
+            }
+        }
+
+        foreach (var cell in cells)
+        {
+            var x = offsetX + cell.WeekIndex * cellStep;
+            var y = offsetY + cell.DayOfWeekIndex * cellStep;
+            var value = cell.GetValue(Mode);
+
+            var brush = value == 0 ? emptyBrush
+                : new SolidColorBrush(GetHeatColor(value, maxVal, isDark));
+
+            var geo = new RectangleGeometry(new WRect(x, y, cellSize, cellSize), 1.5, 1.5);
+            dc.DrawGeometry(brush, null, geo);
+        }
+
+        var legendX = offsetX + totalWeeks * cellStep - 5 * (cellSize + cellGap + 4);
+        var legendY = offsetY + 7 * cellStep + 6;
+        if (legendY + cellSize > h) legendY = offsetY - cellSize - cellGap - 2;
+
+        var lessFt = new FormattedText(isDark ? "Less" : "Less",
+            System.Globalization.CultureInfo.CurrentCulture,
+            System.Windows.FlowDirection.LeftToRight, typeface, 9, labelBrush, 1.0);
+        var moreFt = new FormattedText(isDark ? "More" : "More",
+            System.Globalization.CultureInfo.CurrentCulture,
+            System.Windows.FlowDirection.LeftToRight, typeface, 9, labelBrush, 1.0);
+
+        dc.DrawText(lessFt, new WPoint(legendX - lessFt.Width - 4, legendY + (cellSize - lessFt.Height) / 2));
+
+        for (int i = 0; i < 5; i++)
+        {
+            var lx = legendX + i * (cellSize + cellGap + 4);
+            var levelVal = i switch { 0 => 0, _ => (int)(maxVal * i / 4.0) };
+            var lbrush = levelVal == 0 ? emptyBrush
+                : new SolidColorBrush(GetHeatColor(levelVal, maxVal, isDark));
+            dc.DrawRectangle(lbrush, null, new WRect(lx, legendY, cellSize, cellSize));
+        }
+
+        dc.DrawText(moreFt, new WPoint(legendX + 5 * (cellSize + cellGap + 4) + 4, legendY + (cellSize - moreFt.Height) / 2));
+    }
+
+    private static WColor GetHeatColor(int value, int maxVal, bool isDark)
+    {
+        if (value <= 0) return isDark ? WColor.FromArgb(28, 200, 200, 200) : WColor.FromArgb(22, 0, 0, 0);
+
+        var ratio = Math.Min((double)value / maxVal, 1.0);
+        var level = ratio switch
+        {
+            <= 0.25 => 1,
+            <= 0.5 => 2,
+            <= 0.75 => 3,
+            _ => 4
+        };
+
+        return (isDark, level) switch
+        {
+            (true, 1) => WColor.FromRgb(14, 68, 41),
+            (true, 2) => WColor.FromRgb(0, 109, 50),
+            (true, 3) => WColor.FromRgb(38, 166, 65),
+            (true, 4) => WColor.FromRgb(57, 211, 83),
+            (false, 1) => WColor.FromRgb(223, 241, 225),
+            (false, 2) => WColor.FromRgb(154, 212, 158),
+            (false, 3) => WColor.FromRgb(64, 160, 64),
+            (false, 4) => WColor.FromRgb(30, 106, 30),
+            _ => WColor.FromRgb(96, 156, 255)
+        };
+    }
+
+    static HeatmapChart() => DefaultStyleKeyProperty.OverrideMetadata(typeof(HeatmapChart),
+        new FrameworkPropertyMetadata(typeof(HeatmapChart)));
+}
+
 public static class DrawingContextExtensions
 {
     public static void DrawPieSlice(this DrawingContext dc, WBrush fill, WPen? pen, double cx, double cy, double r, double startDeg, double sweepDeg)

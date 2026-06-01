@@ -36,7 +36,9 @@ public partial class SettingsWindow : Window
         Theme = s.Theme,
         UseAutoWorkHours = s.UseAutoWorkHours,
         WorkStartHour = s.WorkStartHour,
-        WorkEndHour = s.WorkEndHour
+        WorkEndHour = s.WorkEndHour,
+        ShowCommitsHeatmap = s.ShowCommitsHeatmap,
+        ShowLineChangesHeatmap = s.ShowLineChangesHeatmap
     };
 
     private void PopulateCombos()
@@ -73,6 +75,7 @@ public partial class SettingsWindow : Window
         UpdateTokeiPathEnabled();
         UpdateOnefetchPathEnabled();
         LoadWorkHoursSettings();
+        LoadHeatmapSettings();
         RefreshVersions();
     }
 
@@ -96,6 +99,9 @@ public partial class SettingsWindow : Window
         AutoWorkHoursCheckBox.Content = loc["AutoDetectWorkHours"];
         WorkStartLabel.Text = loc["WorkStart"];
         WorkEndLabel.Text = loc["WorkEnd"];
+        HeatmapHeader.Text = loc["ContributionHeatmap"];
+        ShowCommitsHeatmapCheckBox.Content = loc["ShowCommitHeatmap"];
+        ShowLineChangesHeatmapCheckBox.Content = loc["ShowLineChangesHeatmap"];
         PopulateCombos();
     }
 
@@ -252,6 +258,21 @@ public partial class SettingsWindow : Window
         UpdateWorkHoursEnabled();
     }
 
+    private void LoadHeatmapSettings()
+    {
+        _suppressEvents = true;
+        ShowCommitsHeatmapCheckBox.IsChecked = _settings.ShowCommitsHeatmap;
+        ShowLineChangesHeatmapCheckBox.IsChecked = _settings.ShowLineChangesHeatmap;
+        _suppressEvents = false;
+    }
+
+    private void HeatmapCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_suppressEvents) return;
+        _settings.ShowCommitsHeatmap = ShowCommitsHeatmapCheckBox.IsChecked == true;
+        _settings.ShowLineChangesHeatmap = ShowLineChangesHeatmapCheckBox.IsChecked == true;
+    }
+
     private void WorkStartCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_suppressEvents) return;
@@ -284,6 +305,9 @@ public partial class SettingsWindow : Window
         if (WorkEndCombo.SelectedItem is HourItem endItem)
             _settings.WorkEndHour = endItem.Value;
 
+        _settings.ShowCommitsHeatmap = ShowCommitsHeatmapCheckBox.IsChecked == true;
+        _settings.ShowLineChangesHeatmap = ShowLineChangesHeatmapCheckBox.IsChecked == true;
+
         CopySettings(_settings, _originalSettings);
         _originalSettings.Save();
         _resolver.UpdateSettings(_originalSettings);
@@ -309,6 +333,8 @@ public partial class SettingsWindow : Window
         dst.UseAutoWorkHours = src.UseAutoWorkHours;
         dst.WorkStartHour = src.WorkStartHour;
         dst.WorkEndHour = src.WorkEndHour;
+        dst.ShowCommitsHeatmap = src.ShowCommitsHeatmap;
+        dst.ShowLineChangesHeatmap = src.ShowLineChangesHeatmap;
     }
 
     private record ThemeItem(string Display, string Value) { public override string ToString() => Display; }

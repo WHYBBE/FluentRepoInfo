@@ -16,6 +16,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private readonly ToolPathResolver _resolver;
     private readonly ToolSettings _settings;
     private readonly Code996Service _code996Service = new();
+    private readonly HeatmapService _heatmapService = new();
 
     private ObservableCollection<RepositoryItem> _repositories = [];
     private RepositoryItem? _selectedRepository;
@@ -51,6 +52,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string _dawnText = "";
     private string _poweredByText = "";
     private string? _highlightedLanguage;
+    private HeatmapResult? _heatmapData;
 
     public MainViewModel()
     {
@@ -115,6 +117,34 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string PoweredByText { get => _poweredByText; set => SetField(ref _poweredByText, value); }
     public string? HighlightedLanguage { get => _highlightedLanguage; set => SetField(ref _highlightedLanguage, value); }
 
+    public HeatmapResult? HeatmapData { get => _heatmapData; set => SetField(ref _heatmapData, value); }
+    public bool HasHeatmapData => HeatmapData is not null;
+    public bool ShowCommitsHeatmap => _settings.ShowCommitsHeatmap;
+    public bool ShowLineChangesHeatmap => _settings.ShowLineChangesHeatmap;
+    public bool HasCommitsHeatmap => HasHeatmapData && ShowCommitsHeatmap;
+    public bool HasLineChangesHeatmap => HasHeatmapData && ShowLineChangesHeatmap;
+    public List<HeatmapDayCell>? HeatmapCells => HeatmapData?.Cells;
+    public int HeatmapMaxCommits => HeatmapData?.MaxCommits ?? 0;
+    public int HeatmapMaxLineChanges => HeatmapData?.MaxLineChanges ?? 0;
+    public string HeatmapSummaryText
+    {
+        get
+        {
+            if (HeatmapData is null) return "";
+            var loc = Loc.Instance;
+            return $"{HeatmapData.TotalCommits:N0}{loc["CommitsIn"]}{HeatmapData.TotalWeeks}{loc["WeeksLabel"]}";
+        }
+    }
+    public string HeatmapLineChangesSummaryText
+    {
+        get
+        {
+            if (HeatmapData is null) return "";
+            var loc = Loc.Instance;
+            return $"+{HeatmapData.TotalLinesAdded:N0} / -{HeatmapData.TotalLinesDeleted:N0}{loc["LinesIn"]}{HeatmapData.TotalWeeks}{loc["WeeksLabel"]}";
+        }
+    }
+
     public string Code996WorkLabel => Loc.Instance["Work"];
     public string Code996OvertimeLabel => Loc.Instance["Overtime"];
     public string Code996WeekdayLabel => Loc.Instance["Weekday"];
@@ -154,8 +184,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         _resolver.UpdateSettings(_settings);
         RefreshToolStatus();
-        if (ToolsReady && SelectedRepository is not null)
-            LoadRepoInfoSafe(SelectedRepository);
+        OnPropertyChanged(nameof(ShowCommitsHeatmap));
+        OnPropertyChanged(nameof(ShowLineChangesHeatmap));
+        OnPropertyChanged(nameof(HasCommitsHeatmap));
+        OnPropertyChanged(nameof(HasLineChangesHeatmap));
     }
 
     private void LoadSavedRepos()
@@ -226,7 +258,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         AuthorDisplayItems = [];
         ChurnDisplayItems = [];
         Code996Data = null;
+        HeatmapData = null;
         OnPropertyChanged(nameof(HasCode996Data));
+        OnPropertyChanged(nameof(HasHeatmapData));
+        OnPropertyChanged(nameof(HasCommitsHeatmap));
+        OnPropertyChanged(nameof(HasLineChangesHeatmap));
         OnPropertyChanged(nameof(IsEmptyState));
     }
 
@@ -243,12 +279,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
             var code996Task = _code996Service.AnalyzeAsync(repo.Path,
                 _settings.UseAutoWorkHours ? null : _settings.WorkStartHour,
                 _settings.UseAutoWorkHours ? null : _settings.WorkEndHour);
+            var heatmapTask = _heatmapService.AnalyzeAsync(repo.Path);
 
-            await Task.WhenAll(onefetchTask, tokeiTask, code996Task);
+            await Task.WhenAll(onefetchTask, tokeiTask, code996Task, heatmapTask);
 
             ApplyOnefetchDisplay(onefetchTask.Result);
             ApplyTokeiDisplay(tokeiTask.Result);
             ApplyCode996Display(code996Task.Result);
+            ApplyHeatmapDisplay(heatmapTask.Result);
 
             HasData = onefetchTask.Result?.InfoFields is not null;
             OnPropertyChanged(nameof(IsEmptyState));
@@ -380,6 +418,19 @@ public sealed class MainViewModel : INotifyPropertyChanged
         LateNightText = data.LateNight.LateNightCommits.ToString();
         MidnightText = data.LateNight.MidnightCommits.ToString();
         DawnText = data.LateNight.DawnCommits.ToString();
+    }
+
+    private void ApplyHeatmapDisplay(HeatmapResult? data)
+    {
+        HeatmapData = data;
+        OnPropertyChanged(nameof(HasHeatmapData));
+        OnPropertyChanged(nameof(HasCommitsHeatmap));
+        OnPropertyChanged(nameof(HasLineChangesHeatmap));
+        OnPropertyChanged(nameof(HeatmapCells));
+        OnPropertyChanged(nameof(HeatmapMaxCommits));
+        OnPropertyChanged(nameof(HeatmapMaxLineChanges));
+        OnPropertyChanged(nameof(HeatmapSummaryText));
+        OnPropertyChanged(nameof(HeatmapLineChangesSummaryText));
     }
 
     private static System.Windows.Media.Color Index996Color(int index) => index switch

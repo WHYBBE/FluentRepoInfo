@@ -198,6 +198,32 @@
                             </StackPanel>
                         </Border>
 
+                        <Border Style="{StaticResource CardBorder}" Visibility="{Binding HasCommitsHeatmap, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,8">
+                                    <TextBlock Text="{local:Loc CommitHeatmap}" Style="{StaticResource SectionHeader}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding HeatmapSummaryText}" Grid.Column="1" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                </Grid>
+                                <charts:HeatmapChart Height="130"
+                                                     Cells="{Binding HeatmapCells}"
+                                                     Mode="Commits"
+                                                     MaxValue="{Binding HeatmapMaxCommits}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorder}" Visibility="{Binding HasLineChangesHeatmap, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,8">
+                                    <TextBlock Text="{local:Loc LineChangesHeatmap}" Style="{StaticResource SectionHeader}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding HeatmapLineChangesSummaryText}" Grid.Column="1" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                </Grid>
+                                <charts:HeatmapChart Height="130"
+                                                     Cells="{Binding HeatmapCells}"
+                                                     Mode="LineChanges"
+                                                     MaxValue="{Binding HeatmapMaxLineChanges}"/>
+                            </StackPanel>
+                        </Border>
+
                         <StackPanel Margin="0,0,0,8" Visibility="{Binding HasLanguages, Converter={StaticResource BoolToVis}}">
                             <ItemsControl ItemsSource="{Binding LanguageBarSegments}">
                                 <ItemsControl.ItemsPanel>

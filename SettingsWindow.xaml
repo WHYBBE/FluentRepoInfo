@@ -60,6 +60,16 @@
 
                 <Border Style="{StaticResource ToolSection}">
                     <StackPanel>
+                        <TextBlock x:Name="HeatmapHeader" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,0,0,10"/>
+                        <CheckBox x:Name="ShowCommitsHeatmapCheckBox" IsThreeState="False" Margin="0,0,0,6"
+                                  Checked="HeatmapCheckBox_Changed" Unchecked="HeatmapCheckBox_Changed"/>
+                        <CheckBox x:Name="ShowLineChangesHeatmapCheckBox" IsThreeState="False"
+                                  Checked="HeatmapCheckBox_Changed" Unchecked="HeatmapCheckBox_Changed"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource ToolSection}">
+                    <StackPanel>
                         <TextBlock Text="tokei" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,0,0,10"/>
                         <CheckBox x:Name="TokeiEnvCheckBox" Margin="0,0,0,8"
                                   Checked="TokeiEnvCheckBox_Changed" Unchecked="TokeiEnvCheckBox_Changed"/>
