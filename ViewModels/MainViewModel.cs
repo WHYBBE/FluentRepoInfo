@@ -53,6 +53,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string _poweredByText = "";
     private string? _highlightedLanguage;
     private HeatmapResult? _heatmapData;
+    private CancellationTokenSource? _loadCts;
 
     public MainViewModel()
     {
@@ -89,7 +90,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string? RepoDescription { get => _repoDescription; set => SetField(ref _repoDescription, value); }
     public bool HasRepoDescription { get => _hasRepoDescription; set => SetField(ref _hasRepoDescription, value); }
     public bool HasData { get => _hasData; set => SetField(ref _hasData, value); }
-    public bool IsEmptyState => ToolsReady && !HasData;
+    public bool IsEmptyState => !IsLoading && ToolsReady && !HasData;
     public List<MetricDisplayItem> MetricItems { get => _metricItems; set => SetField(ref _metricItems, value); }
     public List<GitInfoDisplayItem> GitInfoItems { get => _gitInfoItems; set => SetField(ref _gitInfoItems, value); }
     public List<LanguageBarSegment> LanguageBarSegments { get => _languageBarSegments; set => SetField(ref _languageBarSegments, value); }
@@ -237,10 +238,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private void RemoveSelectedRepo()
     {
         if (SelectedRepository is null) return;
+        _loadCts?.Cancel();
         var name = SelectedRepository.Name;
         Repositories.Remove(SelectedRepository);
         SelectedRepository = null;
         ClearDisplayData();
+        IsLoading = false;
         SaveRepos();
         StatusText = $"{Loc.Instance["Removed"]}{name}";
     }
@@ -272,22 +275,38 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private async void LoadRepoInfoSafe(RepositoryItem repo)
     {
         if (!ToolsReady) { StatusText = ToolsStatusText; return; }
+
+        _loadCts?.Cancel();
+        _loadCts = new CancellationTokenSource();
+        var ct = _loadCts.Token;
+
         try
         {
-            IsLoading = true;
             StatusText = $"{Loc.Instance["Loading"]}{repo.Name}...";
 
-            var onefetchTask = _service.GetOnefetchAsync(repo.Path);
-            var tokeiTask = _service.GetTokeiAsync(repo.Path);
+            var showLoadingTask = Task.Delay(500, ct).ContinueWith(_ =>
+            {
+                if (!ct.IsCancellationRequested)
+                {
+                    HasData = false;
+                    IsLoading = true;
+                }
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+
+            var onefetchTask = _service.GetOnefetchAsync(repo.Path, ct);
+            var tokeiTask = _service.GetTokeiAsync(repo.Path, ct);
             var need996 = Show996Index;
             var code996Task = need996 ? _code996Service.AnalyzeAsync(repo.Path,
                 _settings.UseAutoWorkHours ? null : _settings.WorkStartHour,
-                _settings.UseAutoWorkHours ? null : _settings.WorkEndHour) : Task.FromResult<Code996Result?>(null);
+                _settings.UseAutoWorkHours ? null : _settings.WorkEndHour, ct) : Task.FromResult<Code996Result?>(null);
             var needHeatmap = ShowCommitsHeatmap || ShowLineChangesHeatmap;
-            var heatmapTask = needHeatmap ? _heatmapService.AnalyzeAsync(repo.Path) : Task.FromResult<HeatmapResult?>(null);
+            var heatmapTask = needHeatmap ? _heatmapService.AnalyzeAsync(repo.Path, ct) : Task.FromResult<HeatmapResult?>(null);
 
-            await Task.WhenAll(onefetchTask, tokeiTask, code996Task, heatmapTask);
+            await Task.WhenAll(onefetchTask, tokeiTask, code996Task, heatmapTask, showLoadingTask);
 
+            if (ct.IsCancellationRequested) return;
+
+            ClearDisplayData();
             ApplyOnefetchDisplay(onefetchTask.Result);
             ApplyTokeiDisplay(tokeiTask.Result);
             if (need996) ApplyCode996Display(code996Task.Result);
@@ -299,12 +318,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged(nameof(IsEmptyState));
             StatusText = $"{Loc.Instance["Loaded"]}{repo.Name}";
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
+            if (ct.IsCancellationRequested) return;
             App.Log($"LoadRepoInfoSafe: {ex}");
             StatusText = $"Error: {ex.Message}";
         }
-        finally { IsLoading = false; }
+        finally
+        {
+            if (!ct.IsCancellationRequested)
+                IsLoading = false;
+        }
     }
 
     private void ApplyOnefetchDisplay(OnefetchResult? data)

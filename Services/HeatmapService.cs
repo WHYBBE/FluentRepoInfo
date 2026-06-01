@@ -111,6 +111,7 @@ public sealed class HeatmapService
 
             return ParseGitLogOutput(output);
         }
+        catch (OperationCanceledException) { throw; }
         catch { return null; }
     }
 

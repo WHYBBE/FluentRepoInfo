@@ -89,6 +89,7 @@ public sealed class Code996Service
                     commits.Add(ts);
             }
         }
+        catch (OperationCanceledException) { throw; }
         catch { return null; }
 
         return commits;

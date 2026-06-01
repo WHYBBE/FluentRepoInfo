@@ -158,6 +158,36 @@
                     </StackPanel>
                 </Grid>
 
+                <Grid Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}"
+                      HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,80">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="&#xE712;" FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="40" HorizontalAlignment="Center" Margin="0,0,0,16" Foreground="{DynamicResource SubtleTextBrush}" RenderTransformOrigin="0.5,0.5">
+                            <TextBlock.RenderTransform>
+                                <RotateTransform/>
+                            </TextBlock.RenderTransform>
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsLoading}" Value="True">
+                                            <DataTrigger.EnterActions>
+                                                <BeginStoryboard x:Name="LoadingSpin">
+                                                    <Storyboard RepeatBehavior="Forever">
+                                                        <DoubleAnimation Storyboard.TargetProperty="(TextBlock.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:1.5"/>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </DataTrigger.EnterActions>
+                                            <DataTrigger.ExitActions>
+                                                <StopStoryboard BeginStoryboardName="LoadingSpin"/>
+                                            </DataTrigger.ExitActions>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding StatusText}" Style="{StaticResource BodyTextBlockStyle}" Foreground="{DynamicResource SubtleTextBrush}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+
                 <ScrollViewer Visibility="{Binding HasData, Converter={StaticResource BoolToVis}}">
                     <StackPanel Margin="24,20,24,12">
                         <TextBlock Text="{Binding RepoTitle}" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,0,0,16"/>
